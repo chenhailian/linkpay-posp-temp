@@ -3,6 +3,7 @@ package com.linkpay.gateway.channel;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.linkpay.gateway.channel.impl.cashup.CashupChannel;
 import com.linkpay.gateway.channel.impl.kaidianbao.KaiDianBaoChannel;
 import com.linkpay.gateway.channel.impl.liaoyuan.LiaoYuanChannel;
 import com.linkpay.type.TxnType;
@@ -33,6 +34,7 @@ public final class ChannelRegistry {
 		// 内置渠道装载（后续可替换为 ServiceLoader 自动发现）
 		new KaiDianBaoChannel();
 		new LiaoYuanChannel();
+		new CashupChannel();
 	}
 
 	private ChannelRegistry() {

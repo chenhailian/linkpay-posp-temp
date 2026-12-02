@@ -16,7 +16,10 @@ package com.linkpay.gateway.channel;
 public enum ChannelProtocol {
 
 	/** ISO8583（如开店宝、燎原） */
-	ISO8583("8583");
+	ISO8583("8583"),
+
+	/** HTTP + JSON（如 cashup/Cashlez） */
+	HTTP_JSON("json");
 
 	private final String label;
 

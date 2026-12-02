@@ -90,7 +90,22 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 		JSONObject remark = initialMerchRemark(context, channel, merch, trans, type, refno);
 		KeyState sign = getTermWorkKey(context, remark, merch, type, refno);
 
-		/** 发送 8583 交易报文并接收响应 **/
+		/** 按协议执行交易转发（8583 走默认实现，HTTP/JSON 渠道覆写） **/
+		return executeTransaction(context, type, refno, trans, channel, merch, term, sign);
+	}
+
+	/**
+	 * 执行协议相关的交易转发（模板方法）。
+	 *
+	 * <p>
+	 * 主密钥下载/签到等协议无关编排已在 {@link #execute} 中完成，
+	 * 本方法只负责「构建请求 → 发送 → 校验 → 返回响应」的协议相关部分。
+	 * 默认实现为 8583 逻辑；HTTP/JSON 渠道（如 cashup）覆写本方法走 JSON 逻辑。
+	 * </p>
+	 */
+	protected Message executeTransaction(Context context, Type type, String refno,
+			BankTransBean trans, BankChannelBean channel, BankMerchBean merch,
+			TermInfoBean term, KeyState sign) throws Exception {
 		return execute8583Transaction(context, type, refno, trans, channel, merch, term, sign);
 	}
 
