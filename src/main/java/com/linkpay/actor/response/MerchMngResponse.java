@@ -7,8 +7,8 @@ import org.jpos.transaction.Context;
 
 import com.linkpay.actor.ResponseActor;
 import com.linkpay.channel.abs.ResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.system.service.ParamService;
-import com.linkpay.util.ContextUtil;
 /**
  * 其它的，通用的响应信息
  * @project linkpay-posp
@@ -23,12 +23,12 @@ public class MerchMngResponse extends ResponseActor {
 	private ParamService paramService = new ParamService(logger);
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 		String respCode = response.getString(39);
 		if (!"00".equals(respCode)) {
 			return;
 		}
-		Map<String, String> param = ContextUtil.getPosField51(context);
+		Map<String, String> param = txn.posField51();
 
 		/** 初始化二维码的跳转链接 **/
 		String url = paramService.getStringByCode("BANK_MERCH_URL");

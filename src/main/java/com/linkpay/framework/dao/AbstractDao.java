@@ -25,6 +25,10 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 */
 	protected Log logger;
 	/**
+	 * SqlSession 事务模板（收敛 openSession/commit/rollback/close 样板）
+	 */
+	private final SqlSessionTemplate template;
+	/**
 	 * 实现{@link AbstractDao}类的子类的包名
 	 */
 	protected String baseSqlId;
@@ -41,7 +45,17 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 */
 	public AbstractDao(Log logger) {
 		this.logger = logger;
+		this.template = new SqlSessionTemplate(logger);
 		this.baseSqlId = this.getClass().getName();
+	}
+
+	/**
+	 * 获取事务模板。
+	 *
+	 * @return SqlSessionTemplate
+	 */
+	protected SqlSessionTemplate template() {
+		return template;
 	}
 
 	/**
@@ -97,31 +111,12 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @throws SQLException
 	 */
 	public int insert(T bean) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			int result = insert(sqlSession, bean);
-			sqlSession.commit();
-			return result;
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<Integer>() {
+			@Override
+			public Integer doInSession(SqlSession sqlSession) throws Exception {
+				return insert(sqlSession, bean);
 			}
-			logger.error("创建实体失败", e);
-			throw new SQLException("创建实体失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
-		}
+		}, "创建实体失败");
 	}
 
 	/**
@@ -180,32 +175,15 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @throws SQLException
 	 */
 	public int insert(List<T> data) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			if (data.size() == 0) {
-				return 0;
-			}
-			sqlSession = getSqlSessionFactory().openSession();
-			return insert(sqlSession, data);
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
-			}
-			logger.error("批量创建实体失败", e);
-			throw new SQLException("批量创建实体失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
+		if (data.size() == 0) {
+			return 0;
 		}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<Integer>() {
+			@Override
+			public Integer doInSession(SqlSession sqlSession) throws Exception {
+				return insert(sqlSession, data);
+			}
+		}, "批量创建实体失败");
 	}
 
 	/**
@@ -290,31 +268,12 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 返回删除的行数
 	 */
 	public int delete(Integer id) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			int result = delete(sqlSession, id);
-			sqlSession.commit();
-			return result;
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<Integer>() {
+			@Override
+			public Integer doInSession(SqlSession sqlSession) throws Exception {
+				return delete(sqlSession, id);
 			}
-			logger.error("删除数据失败", e);
-			throw new SQLException("删除数据失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
-		}
+		}, "删除数据失败");
 	}
 
 	/**
@@ -342,34 +301,15 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 返回删除的行数
 	 */
 	public int delete(List<Integer> idList) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			if (idList.size() == 0) {
-				return 0;
-			}
-			sqlSession = getSqlSessionFactory().openSession();
-			int result = delete(sqlSession, idList);
-			sqlSession.commit();
-			return result;
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
-			}
-			logger.error("批量删除数据失败", e);
-			throw new SQLException("批量删除数据失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
+		if (idList.size() == 0) {
+			return 0;
 		}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<Integer>() {
+			@Override
+			public Integer doInSession(SqlSession sqlSession) throws Exception {
+				return delete(sqlSession, idList);
+			}
+		}, "批量删除数据失败");
 	}
 
 	/**
@@ -451,31 +391,12 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 返回修改的行数
 	 */
 	public int update(T bean) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			int result = update(sqlSession, bean);
-			sqlSession.commit();
-			return result;
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<Integer>() {
+			@Override
+			public Integer doInSession(SqlSession sqlSession) throws Exception {
+				return update(sqlSession, bean);
 			}
-			logger.error("修改数据失败", e);
-			throw new SQLException("修改数据失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
-		}
+		}, "修改数据失败");
 	}
 
 	/**
@@ -516,31 +437,12 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 返回修改的行数
 	 */
 	public int[] update(List<T> data) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			int[] result = update(sqlSession, data);
-			sqlSession.commit();
-			return result;
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<int[]>() {
+			@Override
+			public int[] doInSession(SqlSession sqlSession) throws Exception {
+				return update(sqlSession, data);
 			}
-			logger.error("批量修改数据失败", e);
-			throw new SQLException("批量修改数据失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
-		}
+		}, "批量修改数据失败");
 	}
 
 	/**
@@ -568,31 +470,12 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 返回修改的行数
 	 */
 	public int update(String sqlId, Map<String, Object> param) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			int result = update(sqlSession, sqlId, param);
-			sqlSession.commit();
-			return result;
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<Integer>() {
+			@Override
+			public Integer doInSession(SqlSession sqlSession) throws Exception {
+				return update(sqlSession, sqlId, param);
 			}
-			logger.error("修改数据失败", e);
-			throw new SQLException("修改数据失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
-		}
+		}, "修改数据失败");
 	}
 
 	/**
@@ -620,31 +503,12 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 返回修改的行数
 	 */
 	public int updateStatus(Map<String, Object> param) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			int result = updateStatus(sqlSession, param);
-			sqlSession.commit();
-			return result;
-		} catch (Exception e) {
-			if (sqlSession != null) {
-				try {
-					sqlSession.rollback();
-				} catch (Exception rollbackEx) {
-					logger.error("回滚事务失败", rollbackEx);
-				}
+		return template().write(getSqlSessionFactory(), new SqlSessionTemplate.WriteCallback<Integer>() {
+			@Override
+			public Integer doInSession(SqlSession sqlSession) throws Exception {
+				return updateStatus(sqlSession, param);
 			}
-			logger.error("修改数据失败", e);
-			throw new SQLException("修改数据失败");
-		} finally {
-			if (sqlSession != null) {
-				try {
-					sqlSession.close();
-				} catch (Exception closeEx) {
-					logger.error("关闭连接失败", closeEx);
-				}
-			}
-		}
+		}, "修改数据失败");
 	}
 
 	/**
@@ -942,19 +806,13 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 一般返回List<AbstractBean>对象。
 	 */
 	@SuppressWarnings("rawtypes")
-	protected List list(String sqlId, Object param) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			return list(sqlSession, sqlId, param);
-		} catch (Exception e) {
-			logger.error("查询数据失败", e);
-			throw new SQLException("查询数据失败");
-		} finally {
-			if (sqlSession != null) {
-				sqlSession.close();
+	protected List list(final String sqlId, final Object param) throws SQLException {
+		return template().read(getSqlSessionFactory(), new SqlSessionTemplate.ReadCallback<List>() {
+			@Override
+			public List doInSession(SqlSession sqlSession) throws Exception {
+				return list(sqlSession, sqlId, param);
 			}
-		}
+		}, "查询数据失败");
 	}
 
 	/**
@@ -1023,18 +881,12 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 * @return 一般返回AbstractBean对象。
 	 */
 	public T getById(Integer id) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			return getById(sqlSession, id);
-		} catch (Exception e) {
-			logger.error("查询数据失败", e);
-			throw new SQLException("查询数据失败");
-		} finally {
-			if (sqlSession != null) {
-				sqlSession.close();
+		return template().read(getSqlSessionFactory(), new SqlSessionTemplate.ReadCallback<T>() {
+			@Override
+			public T doInSession(SqlSession sqlSession) throws Exception {
+				return getById(sqlSession, id);
 			}
-		}
+		}, "查询数据失败");
 	}
 
 	/**
@@ -1065,19 +917,13 @@ public abstract class AbstractDao<T extends AbstractBean> {
 	 *            查询的参数
 	 * @return 一般返回对象。
 	 */
-	protected Object get(String sqlId, Object param) throws SQLException {
-		SqlSession sqlSession = null;
-		try {
-			sqlSession = getSqlSessionFactory().openSession();
-			return get(sqlSession, sqlId, param);
-		} catch (Exception e) {
-			logger.error("查询数据失败", e);
-			throw new SQLException("查询数据失败");
-		} finally {
-			if (sqlSession != null) {
-				sqlSession.close();
+	protected Object get(final String sqlId, final Object param) throws SQLException {
+		return template().read(getSqlSessionFactory(), new SqlSessionTemplate.ReadCallback<Object>() {
+			@Override
+			public Object doInSession(SqlSession sqlSession) throws Exception {
+				return get(sqlSession, sqlId, param);
 			}
-		}
+		}, "查询数据失败");
 	}
 
 }

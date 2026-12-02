@@ -17,12 +17,12 @@ import com.linkpay.actor.ResponseActor;
 import com.linkpay.bank.bean.BankOrderBean;
 import com.linkpay.bank.service.BankOrderService;
 import com.linkpay.channel.abs.ResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.http.YzyuePost;
 import com.linkpay.framework.util.StrUtil;
 import com.linkpay.system.service.ParamService;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.term.service.TermInfoService;
-import com.linkpay.util.ContextUtil;
 
 import com.alibaba.fastjson.JSONObject;
 
@@ -55,12 +55,12 @@ public class AddressResponse extends ResponseActor {
 	private BankOrderService orderService = new BankOrderService(logger);
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 
 		boolean isSupportedStaticQr = false;
 		TermInfoBean term = null;
 		BankMerchBean merch = null;
-		Map<String, String> param = ContextUtil.getPosField51(context);
+		Map<String, String> param = txn.posField51();
 
 
 

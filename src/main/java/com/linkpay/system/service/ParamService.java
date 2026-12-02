@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.linkpay.util.ContextUtil;
+import com.linkpay.context.AppRuntime;
 import org.apache.commons.logging.Log;
 
 import com.alibaba.fastjson.JSONObject;
@@ -119,7 +119,7 @@ public class ParamService extends AbstractService<ParamBean, ParamDao> {
 	 * @throws Exception
 	 */
 	public ParamBean getByCode(String paramCode) throws SQLException {
-		ParamBean bean = dao.getByCode(ContextUtil.getModuleName(), paramCode);
+		ParamBean bean = dao.getByCode(AppRuntime.getModuleName(), paramCode);
 //		logger.info("Get Parameters By Code[" + paramCode + "]" + "[" + bean.getParamValue() + "]");
 		return bean;
 	}

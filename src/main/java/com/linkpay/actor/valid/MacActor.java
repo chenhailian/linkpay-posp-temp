@@ -7,10 +7,12 @@ import org.jpos.iso.ISOUtil;
 import org.jpos.transaction.Context;
 
 import com.linkpay.actor.AbstractActor;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.key.KeyStateCodec;
 import com.linkpay.term.bean.TermInfoBean;
-import com.linkpay.util.ContextUtil;
 import com.linkpay.util.MacUtil;
 
 import com.alibaba.fastjson.JSONObject;
@@ -27,26 +29,26 @@ public class MacActor extends AbstractActor {
 	@Override
 	public int prepare(long id, Serializable serializable) {
 		Context context = (Context) serializable;
-		ISOMsg request = ContextUtil.getPosRequestMsg(context);
-		TermInfoBean term = ContextUtil.getPlatformTerm(context);
+		TxnContext txn = TxnContext.of(context);
+		ISOMsg request = txn.request();
+		TermInfoBean term = txn.platformTerm();
 		try {
 			if(StrUtil.isEmpty(term.getRemark())){
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("mac.key.not.downloaded"));
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("mac.key.not.downloaded"));
 				return ABORTED | NO_JOIN;
 			}
-			JSONObject remark = JSONObject.parseObject(term.getRemark());
-			if(!remark.containsKey("down")){
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("mac.key.not.downloaded"));
+			KeyState keyState = KeyStateCodec.decode(JSONObject.parseObject(term.getRemark()));
+			if(!keyState.hasDownloaded()){
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("mac.key.not.downloaded"));
 				return ABORTED | NO_JOIN;
 			}
-			if(!remark.containsKey("sign")){
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("mac.not.signed.in"));
+			if(!keyState.hasSignedIn()){
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("mac.not.signed.in"));
 				return ABORTED | NO_JOIN;
 			}
 
 			logger.info("Verify the MAC From EDC");
-			JSONObject sign = remark.getJSONObject("sign");
-			String tak = sign.getString("tak");
+			String tak = keyState.getTak();
 //			logger.info("TAK:" + tak);
 			String hex = ISOUtil.byte2hex(request.pack());
 			hex = hex.substring(0, hex.length() - 16);
@@ -61,11 +63,11 @@ public class MacActor extends AbstractActor {
 				return PREPARED | NO_JOIN;
 			}else{
 				logger.info("Verify MAC Failed");
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("mac.validation.failed"));
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("mac.validation.failed"));
 				return ABORTED | NO_JOIN;
 			}
 		} catch (Exception e) {
-			ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("mac.validation.failed"));
+			txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("mac.validation.failed"));
 			logger.error("Verify MAC Failed", e);
 			return ABORTED | NO_JOIN;
 		}

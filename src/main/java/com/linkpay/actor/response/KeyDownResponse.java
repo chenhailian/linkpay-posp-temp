@@ -11,12 +11,12 @@ import org.jpos.transaction.Context;
 
 import com.linkpay.actor.ResponseActor;
 import com.linkpay.channel.abs.ResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.crypto.Des;
 import com.linkpay.framework.util.RandomUtil;
 import com.linkpay.framework.util.StrUtil;
 import com.linkpay.system.service.ParamService;
 import com.linkpay.term.bean.TermInfoBean;
-import com.linkpay.util.ContextUtil;
 
 import com.alibaba.fastjson.JSONObject;
 
@@ -35,11 +35,11 @@ public class KeyDownResponse extends ResponseActor {
 	private ParamService paramService = new ParamService(logger);
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 		String respCode = response.getString(39);
-		Map<String, String> param = ContextUtil.getPosField51(context);
+		Map<String, String> param = txn.posField51();
 		if ("00".equals(respCode)) {// 如果终端信息验证通过，则返回主密钥信息
-			TermInfoBean term = ContextUtil.getPlatformTerm(context);
+			TermInfoBean term = txn.platformTerm();
 			downTmk(response, term, param);
 		} else if ("97".equals(respCode)) {// 如果终端不存在，则提示用户进行注册
 			promptUserRegister(response, param);

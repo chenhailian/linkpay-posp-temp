@@ -4,7 +4,6 @@ import org.jpos.iso.ISOMsg;
 import org.jpos.transaction.Context;
 
 import com.linkpay.bank.bean.BankChannelBean;
-import com.linkpay.bank.bean.BankMerchBean;
 
 import com.alibaba.fastjson.JSONObject;
 
@@ -20,32 +19,6 @@ public interface ChannelComm {
 
 	public  boolean chkIfSignIn(JSONObject jsonObject) ;
 	public  boolean chkIfDownKey(JSONObject jsonObject);
-
-	/**
-	 * 进行主密钥下载
-	 *
-	 * @param context
-	 * @param merch
-	 *            渠道商户信息
-	 * @param refno
-	 *            交易参考号
-	 * @return
-	 * @throws Exception
-	 */
-	public JSONObject downKey(Context context, BankMerchBean merch, String refno) throws Exception;
-
-	/**
-	 * 进行签到
-	 *
-	 * @param context
-	 * @param merch
-	 *            渠道商户信息
-	 * @param refno
-	 *            交易参考号
-	 * @return
-	 * @throws Exception
-	 */
-	public JSONObject signIn(Context context, BankMerchBean merch, String refno) throws Exception;
 
 	/**
 	 * 发送交易报文给渠道

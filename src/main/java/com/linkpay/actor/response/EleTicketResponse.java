@@ -8,9 +8,9 @@ import org.jpos.transaction.Context;
 import com.linkpay.actor.ResponseActor;
 import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.response.EleTicketEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.StrUtil;
 import com.linkpay.system.service.ParamService;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 电子小票<br/>
@@ -33,10 +33,10 @@ public class EleTicketResponse extends ResponseActor {
 	 * 返回电子小票的链接
 	 */
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 		EleTicketEntity eleTicketEntity = (EleTicketEntity) entity;
 		if (StrUtil.isEmpty(eleTicketEntity.getUrl())){
-			Map<String, String> posField51 = ContextUtil.getPosField51(context);
+			Map<String, String> posField51 = txn.posField51();
 			String url = paramService.getStringByCode("BANK_MERCH_URL");
 			logger.info("查询到提示电子小票的二维码链接 ==> " + url);
 			url = url.replace("[DF01]", encrypt(posField51.get("DF01")));

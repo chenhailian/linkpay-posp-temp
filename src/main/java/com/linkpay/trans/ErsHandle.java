@@ -8,6 +8,7 @@ import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.response.RefundResponseEntity;
 import com.linkpay.channel.response.SaleResponseEntity;
 import com.linkpay.channel.response.VoidResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.http.YzyuePost;
 import com.linkpay.framework.util.Config;
 import com.linkpay.framework.util.StrUtil;
@@ -15,7 +16,6 @@ import com.linkpay.framework.util.TlvUtil;
 import com.linkpay.system.service.ParamService;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 import com.linkpay.util.DateUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -105,9 +105,10 @@ public class ErsHandle {
      * @return ERS请求体JSON对象
      */
     private JSONObject buildErsRequestBody(Context context, ResponseEntity entity, Type type) throws SQLException {
-        BankTransBean transData = ContextUtil.getTrans(context);
-        TermInfoBean termInfo = ContextUtil.getPlatformTerm(context);
-        ISOMsg pos = ContextUtil.getPosRequestMsg(context);
+        TxnContext txn = TxnContext.of(context);
+        BankTransBean transData = txn.trans();
+        TermInfoBean termInfo = txn.platformTerm();
+        ISOMsg pos = txn.request();
         // 从entity中提取通用数据
         String channelDate;
         String channelTime;
@@ -199,7 +200,7 @@ public class ErsHandle {
         body.put("currencyName", getCurrencyCode(country));
         body.put("totalAmount", totalAmount);
         body.put("needSign", true);
-        Map<String, String> posField51 = ContextUtil.getPosField51(context);
+        Map<String, String> posField51 = txn.posField51();
         if(posField51.containsKey("DF11")){
             body.put("appVersion", posField51.get("DF11"));;// 硬件序列号密文数据
         }else{

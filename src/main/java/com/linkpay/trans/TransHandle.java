@@ -8,10 +8,10 @@ import com.linkpay.channel.response.RefundResponseEntity;
 import com.linkpay.channel.response.SaleResponseEntity;
 import com.linkpay.channel.response.VoidResponseEntity;
 import com.linkpay.type.Type;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.http.YzyuePost;
 import com.linkpay.framework.util.Config;
 import com.linkpay.framework.util.RSAUtil;
-import com.linkpay.util.ContextUtil;
 import com.linkpay.util.DateUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -73,8 +73,9 @@ public class TransHandle {
      * @return 交易数据JSON对象
      */
     private JSONObject buildTransData(Context context, ResponseEntity entity, Type type) {
-        BankChannelBean channel = ContextUtil.getChannelInfo(context);
-        BankTransBean transData = ContextUtil.getTrans(context);
+        TxnContext txn = TxnContext.of(context);
+        BankChannelBean channel = txn.channelInfo();
+        BankTransBean transData = txn.trans();
 
         String channelDate;
         String channelTime;
@@ -174,7 +175,7 @@ public class TransHandle {
      * @return 交易数据JSON对象
      */
     private JSONObject buildTransData(Context context, SaleResponseEntity saleResponseEntity) {
-        Type type = ContextUtil.getPosMsgType(context);
+        Type type = TxnContext.of(context).posMsgType();
         return buildTransData(context, (ResponseEntity) saleResponseEntity, type);
     }
 }

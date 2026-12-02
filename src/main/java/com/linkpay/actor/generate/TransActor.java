@@ -14,14 +14,16 @@ import org.jpos.transaction.Context;
 import com.linkpay.actor.AbstractActor;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.bank.service.BankTransService;
+import com.linkpay.context.TxnContext;
 import com.linkpay.finance.bean.CardBinBean;
 import com.linkpay.finance.service.CardBinService;
 import com.linkpay.framework.crypto.Des;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.key.KeyStateCodec;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 import com.linkpay.util.LBSUtil;
 
 import com.alibaba.fastjson.JSONObject;
@@ -49,12 +51,13 @@ public class TransActor extends AbstractActor {
 	@Override
 	public int prepare(long id, Serializable serializable) {
 		Context context = (Context) serializable;
-		Type type = ContextUtil.getPosMsgType(context);
-		ISOMsg request = ContextUtil.getPosRequestMsg(context);
-		TermInfoBean term = ContextUtil.getPlatformTerm(context);
-		Date date = ContextUtil.getRequestDate(context);
-		String refno = ContextUtil.getPlatformRefno(context);
-		Map<String, String> field51 = ContextUtil.getPosField51(context);
+		TxnContext txn = TxnContext.of(context);
+		Type type = txn.posMsgType();
+		ISOMsg request = txn.request();
+		TermInfoBean term = txn.platformTerm();
+		Date date = txn.date();
+		String refno = txn.refno();
+		Map<String, String> field51 = txn.posField51();
 		try {
 			/** 创建交易信息 **/
 			BankTransBean trans = null;
@@ -70,24 +73,24 @@ public class TransActor extends AbstractActor {
 					|| type.isCardVoidReversal()) {// 撤销冲正
 				trans = buildReversalTrans(request, date, term, field51, type);
 			} else {
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("transaction.no.need.create"));
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("transaction.no.need.create"));
 				return ABORTED | NO_JOIN;
 			}
 			/** 保存冲正原因码(39域) **/
 			if (type.isReversal() && request.hasField(39)) {
-				ContextUtil.putReversalReason(context, request.getString(39));
+				txn.reversalReason(request.getString(39));
 			}
 			trans.setRefno(refno);// 设置参考号
 			if(isDoubleTraceno(trans)){
-				ContextUtil.putRespInfo(context, "94", I18nUtil.getMessage("serial.number.duplicate"));
+				txn.respInfo("94", I18nUtil.getMessage("serial.number.duplicate"));
 				return ABORTED | NO_JOIN;
 			}
 			int result = transService.insert(trans);
 			logger.info("Create Transaction Information[" + result + "]:\r\n" + trans);
-			ContextUtil.putTrans(context, trans);
+			txn.trans(trans);
 			return PREPARED | NO_JOIN;
 		} catch (Exception e) {
-			ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("transaction.creation.failed"));
+			txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("transaction.creation.failed"));
 			logger.error("Create Transaction Information Fail", e);
 			return ABORTED | NO_JOIN;
 		}
@@ -231,10 +234,9 @@ public class TransActor extends AbstractActor {
 			bean.setCardno(request.getString(2));
 		} else {
 			if (request.hasField(35)) {
-				JSONObject remark = JSONObject.parseObject(term.getRemark());
-				JSONObject sign = remark.getJSONObject("sign");
-				logger.info("磁道密钥 ==> " + sign.getString("tek"));
-				byte[] tek = ISOUtil.hex2byte(sign.getString("tek"));
+				KeyState keyState = KeyStateCodec.decode(JSONObject.parseObject(term.getRemark()));
+				logger.info("磁道密钥 ==> " + keyState.getTek());
+				byte[] tek = ISOUtil.hex2byte(keyState.getTek());
 				logger.info("磁道密文 ==> " + request.getString(35));
 				byte[] src = ISOUtil.hex2byte(request.getString(35));
 				byte[] res = Des.decrypt(tek, src);

@@ -10,8 +10,8 @@ import org.jpos.transaction.Context;
 import com.linkpay.actor.ResponseActor;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 冲正交易的响应处理器<br/>
@@ -29,7 +29,7 @@ public class ReversalResponse extends ResponseActor {
 	}
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 		// 冲正交易不需要特殊的报文处理
 	}
 
@@ -37,7 +37,7 @@ public class ReversalResponse extends ResponseActor {
 	 * 更新交易状态
 	 */
 	@Override
-	protected void processTransStatus(Context context, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
+	protected void processTransStatus(TxnContext txn, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
 		Map<String, Object> param = new HashMap<String, Object>();
 		try {
 			param.put("id", trans.getId());
@@ -58,7 +58,7 @@ public class ReversalResponse extends ResponseActor {
 	}
 
 	@Override
-	protected void processErrorTransStatus(Context context, BankTransBean trans, String respCode, String respMsg) {
+	protected void processErrorTransStatus(TxnContext txn, BankTransBean trans, String respCode, String respMsg) {
 		try {
 			Map<String, Object> param = new HashMap<String, Object>();
 			param.put("id", trans.getId());

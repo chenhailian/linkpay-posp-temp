@@ -8,9 +8,9 @@ import org.jpos.transaction.Context;
 import com.linkpay.actor.ResponseActor;
 import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.response.EleSignEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.StrUtil;
 import com.linkpay.system.service.ParamService;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 电子签名<br/>
@@ -38,11 +38,11 @@ public class EleSignResponse extends ResponseActor {
 	 * 设置电子签购单的地址
 	 */
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
-		Map<String, String> param = ContextUtil.getPosField51(context);
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
+		Map<String, String> param = txn.posField51();
 		EleSignEntity eleSignEntity = (EleSignEntity) entity;
 		if (StrUtil.isEmpty(eleSignEntity.getUrl())) {
-			Map<String, String> posField51 = ContextUtil.getPosField51(context);
+			Map<String, String> posField51 = txn.posField51();
 			String url = paramService.getStringByCode("BANK_MERCH_URL");
 			logger.info("查询到提示电子签名的二维码链接 ==> " + url);
 			url = url.replace("[DF01]", encrypt(posField51.get("DF01")));

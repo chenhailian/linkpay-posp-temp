@@ -22,12 +22,12 @@ import com.linkpay.bank.service.BankTransService;
 import com.linkpay.channel.channel.ChannelFactory;
 import com.linkpay.channel.inter.ChannelRedirect;
 import com.linkpay.channel.response.QrcodeEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.StrUtil;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.term.service.TermInfoService;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 查询渠道生成二维码
@@ -58,8 +58,9 @@ public class QrcodeActor extends AbstractActor {
 	@Override
 	public int prepare(long id, Serializable serializable) {
 		Context context = (Context) serializable;
-		ISOMsg request = ContextUtil.getPosRequestMsg(context);
-		ISOSource source = ContextUtil.getSource(context);
+		TxnContext txn = TxnContext.of(context);
+		ISOMsg request = txn.request();
+		ISOSource source = txn.source();
 		try {
 			/** 根据参考号查询交易信息 **/
 			String field37 = request.getString(37);
@@ -83,12 +84,12 @@ public class QrcodeActor extends AbstractActor {
 			List<TermInfoBean> termList = termService.getBySerialno(trans.getSerialno());
 			int termCount = termList.size();
 			if (termCount == 0) {
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("terminal.not.found"));
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("terminal.not.found"));
 				logger.error("No Terminal Information");
 				return ABORTED | NO_JOIN;
 			} else if (termCount > 1) {
 				logger.error("Found [" + termCount + "] Terminal Information");
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("terminal.multiple.found"));
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("terminal.multiple.found"));
 				return ABORTED | NO_JOIN;
 			} else {
 				term = termList.get(0);
@@ -96,7 +97,7 @@ public class QrcodeActor extends AbstractActor {
 				/** 判断终端是否已经解绑 **/
 				if (StrUtil.isEmpty(term.getMerchno())) {
 					logger.info("Terminal Information Merchno Is Empty, Terminal Not Bound");
-					ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("terminal.not.bound"));
+					txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("terminal.not.bound"));
 					return ABORTED | NO_JOIN;
 				}
 			}
@@ -113,17 +114,17 @@ public class QrcodeActor extends AbstractActor {
 			Map<String, String> field51 = new HashMap<String, String>();
 			field51.put("DF01", trans.getSerialno());
 			request.set(51, posHandler.buildField51(field51));
-			ContextUtil.putPosField51(context, field51);
-			ContextUtil.putPosRequestMsg(context, request);
+			txn.posField51(field51);
+			txn.request(request);
 
 			/** 存储基础的数据 **/
 			ChannelRedirect inter = ChannelFactory.query(channel, type);
-			ContextUtil.putPosMsgType(context, type);
-			ContextUtil.putPlatformRefno(context, refno);
-			ContextUtil.putTrans(context, trans);
-			ContextUtil.putChannelInfo(context, channel);
-			ContextUtil.putChannelMerch(context, merch);
-			ContextUtil.putPlatformTerm(context, term);
+			txn.posMsgType(type);
+			txn.refno(refno);
+			txn.trans(trans);
+			txn.channelInfo(channel);
+			txn.channelMerch(merch);
+			txn.platformTerm(term);
 
 			/** 将请求发送给通道方，并接收其数据返回 **/
 			ISOMsg response = inter.execute(context);

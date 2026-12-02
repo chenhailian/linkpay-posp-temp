@@ -14,9 +14,11 @@ import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
 import com.linkpay.channel.channel.kaidianbao.abs.AbstractKaiDianBao;
 import com.linkpay.channel.response.QrcodeEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
-import com.linkpay.util.ContextUtil;
 
 import com.alibaba.fastjson.JSONObject;
 
@@ -30,9 +32,10 @@ import com.alibaba.fastjson.JSONObject;
 public class KaiDianBaoQrcodePay extends AbstractKaiDianBao {
 
 	@Override
-	protected void buildByContext(Context context, JSONObject sign, ISOMsg request, BankMerchBean merch, TermInfoBean term) throws Exception {
-		BankTransBean trans = (BankTransBean) context.get("trans");
-		ISOMsg pos = ContextUtil.getPosRequestMsg(context);
+	protected void buildByContext(Context context, KeyState sign, Message request, BankMerchBean merch, TermInfoBean term) throws Exception {
+		TxnContext txn = TxnContext.of(context);
+		BankTransBean trans = txn.trans();
+		ISOMsg pos = txn.request();
 		String field22 = pos.getString(22);
 		if ("031".equals(field22)) {// 上送支付码,即被扫(B扫C)
 			buildSendCode(context, request, pos, sign, merch, trans);
@@ -52,38 +55,39 @@ public class KaiDianBaoQrcodePay extends AbstractKaiDianBao {
 	 * @param trans
 	 * @throws Exception
 	 */
-	private void buildSendCode(Context context, ISOMsg request, ISOMsg pos, JSONObject sign, BankMerchBean merch, BankTransBean trans) throws Exception {
+	private void buildSendCode(Context context, Message request, ISOMsg pos, KeyState sign, BankMerchBean merch, BankTransBean trans) throws Exception {
 		KaiDianBaoHandler kaiDianBaoHandler = (KaiDianBaoHandler) handler;
+		TxnContext txn = TxnContext.of(context);
 
-		request.set(0, "0600");// 消息类型
-		request.set(3, "801001");// 801001-条码支付
-		request.set(4, pos.getString(4));
-		request.set(11, sign.getString("traceno"));
+		request.setMti("0600");// 消息类型
+		request.setField(3, "801001");// 801001-条码支付
+		request.setField(4, pos.getString(4));
+		request.setField(11, sign.getTraceno());
 		Date date = new Date();
-		request.set(12, TIME_FORMAT.format(date));// 交易时间
-		request.set(13, DATE_FORMAT.format(date));// 交易日期
-		request.set(25, "69");// 69-条码支付
-		request.set(41, merch.getChannelTermno());
-		request.set(42, merch.getChannelMerchno());
+		request.setField(12, TIME_FORMAT.format(date));// 交易时间
+		request.setField(13, DATE_FORMAT.format(date));// 交易日期
+		request.setField(25, "69");// 69-条码支付
+		request.setField(41, merch.getChannelTermno());
+		request.setField(42, merch.getChannelMerchno());
 
-		Map<String, String> posField51 = ContextUtil.getPosField51(context);
+		Map<String, String> posField51 = txn.posField51();
 		String payCode = posField51.get("DF07");// 二维码被扫授权码
 
 		Map<String, String> channelField46 = new HashMap<String, String>();
 		channelField46.put("04", "02");// 终端类型
 		channelField46.put("05", posField51.get("DF02"));// 终端序列号
-		Map<String, String> posField46 = ContextUtil.getPosField46(context);
+		Map<String, String> posField46 = txn.posField46();
 		if (posField46.containsKey("04")) {
 			channelField46.put("07", posField46.get("04"));// 硬件序列号密文数据
 		}
 		channelField46.put("06", payCode.substring(payCode.length() - 6));
 		channelField46.put("08", "V0.0.5.0");// 应用程序版本号
-		request.set(46, kaiDianBaoHandler.buildField46(channelField46, true));
+		request.setField(46, kaiDianBaoHandler.buildField46(channelField46, true));
 
 		Map<String, String> channelField48 = new HashMap<String, String>();
 		channelField48.put("C1", "C800000");// C800000-聚合支付,C801000-支付宝支付,C802000-微信支付,C803000-银联二维码支付
 		channelField48.put("C2", trans.getRefno());// 客户端请求流水号
-		request.set(48, kaiDianBaoHandler.buildField48(channelField48));
+		request.setField(48, kaiDianBaoHandler.buildField48(channelField48));
 
 		/** 设置开店宝的定位信息 **/
 		if (!StrUtil.isEmpty(trans.getAddress())) {
@@ -94,7 +98,7 @@ public class KaiDianBaoQrcodePay extends AbstractKaiDianBao {
 			} else {
 				channelField62.put("FF02", trans.getAddress().substring(0, index));
 			}
-			request.set(62, kaiDianBaoHandler.buildField62(channelField62));
+			request.setField(62, kaiDianBaoHandler.buildField62(channelField62));
 		}
 		setMacValue(request, sign);
 	}
@@ -110,31 +114,32 @@ public class KaiDianBaoQrcodePay extends AbstractKaiDianBao {
 	 * @param trans
 	 * @throws Exception
 	 */
-	private void buildQrcodeDown(Context context, ISOMsg request, ISOMsg pos, JSONObject sign, BankMerchBean merch, BankTransBean trans) throws Exception {
+	private void buildQrcodeDown(Context context, Message request, ISOMsg pos, KeyState sign, BankMerchBean merch, BankTransBean trans) throws Exception {
 		KaiDianBaoHandler kaiDianBaoHandler = (KaiDianBaoHandler) handler;
+		TxnContext txn = TxnContext.of(context);
 
-		request.set(0, "0700");// 消息类型
-		request.set(3, "802001");// 802001-扫码支付
-		request.set(4, pos.getString(4));
-		request.set(11, sign.getString("traceno"));
+		request.setMti("0700");// 消息类型
+		request.setField(3, "802001");// 802001-扫码支付
+		request.setField(4, pos.getString(4));
+		request.setField(11, sign.getTraceno());
 		Date date = new Date();
-		request.set(12, TIME_FORMAT.format(date));// 交易时间
-		request.set(13, DATE_FORMAT.format(date));// 交易日期
-		request.set(25, "68");// 68-扫码支付
-		request.set(41, merch.getChannelTermno());
-		request.set(42, merch.getChannelMerchno());
+		request.setField(12, TIME_FORMAT.format(date));// 交易时间
+		request.setField(13, DATE_FORMAT.format(date));// 交易日期
+		request.setField(25, "68");// 68-扫码支付
+		request.setField(41, merch.getChannelTermno());
+		request.setField(42, merch.getChannelMerchno());
 
-		Map<String, String> posField51 = ContextUtil.getPosField51(context);
+		Map<String, String> posField51 = txn.posField51();
 		Map<String, String> channelField46 = new HashMap<String, String>();
 		channelField46.put("04", "02");// 终端类型
 		channelField46.put("05", posField51.get("DF01"));// 终端序列号
 		channelField46.put("08", "V0.0.5.0");// 应用程序版本号
-		request.set(46, kaiDianBaoHandler.buildField46(channelField46, true));
+		request.setField(46, kaiDianBaoHandler.buildField46(channelField46, true));
 
 		Map<String, String> channelField48 = new HashMap<String, String>();
 		channelField48.put("C1", "C802000");// C800000-聚合支付,C801000-支付宝支付,C802000-微信支付,C803000-银联二维码支付
 		channelField48.put("C2", trans.getRefno());// 客户端请求流水号
-		request.set(48, kaiDianBaoHandler.buildField48(channelField48));// 例如：C10743383032303030C21A3234303730393137313835373130303435313832303030303137
+		request.setField(48, kaiDianBaoHandler.buildField48(channelField48));// 例如：C10743383032303030C21A3234303730393137313835373130303435313832303030303137
 
 		/** 设置开店宝的定位信息 **/
 		if (!StrUtil.isEmpty(trans.getAddress())) {
@@ -145,7 +150,7 @@ public class KaiDianBaoQrcodePay extends AbstractKaiDianBao {
 			} else {
 				channelField62.put("FF02", trans.getAddress().substring(0, index));
 			}
-			request.set(62, kaiDianBaoHandler.buildField62(channelField62));
+			request.setField(62, kaiDianBaoHandler.buildField62(channelField62));
 		}
 		setMacValue(request, sign);
 	}

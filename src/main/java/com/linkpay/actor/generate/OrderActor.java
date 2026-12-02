@@ -11,10 +11,10 @@ import org.jpos.transaction.Context;
 import com.linkpay.actor.AbstractActor;
 import com.linkpay.bank.bean.BankOrderBean;
 import com.linkpay.bank.service.BankOrderService;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.Config;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 import com.linkpay.util.LBSUtil;
 
 import com.alibaba.fastjson.JSONObject;
@@ -39,10 +39,11 @@ public class OrderActor extends AbstractActor {
 	@Override
 	public int prepare(long id, Serializable serializable) {
 		Context context = (Context) serializable;
-		Type type = ContextUtil.getPosMsgType(context);
-		ISOMsg request = ContextUtil.getPosRequestMsg(context);
-		Date date = ContextUtil.getRequestDate(context);
-		Map<String, String> field51 = ContextUtil.getPosField51(context);
+		TxnContext txn = TxnContext.of(context);
+		Type type = txn.posMsgType();
+		ISOMsg request = txn.request();
+		Date date = txn.date();
+		Map<String, String> field51 = txn.posField51();
 
 
 		try {
@@ -50,17 +51,17 @@ public class OrderActor extends AbstractActor {
 			BankOrderBean order = buildByRequest(request, type, date, field51);
 			int result = orderService.insert(order);
 			logger.info("Create Order Information[" + result + "]:");
-			ContextUtil.putOrder(context, order);
+			txn.order(order);
 
 			/** 生成参考号 **/
 			String refno = generateRefno(date, order.getId());
 			logger.info("Order Number:" + refno);
-			ContextUtil.putPlatformRefno(context, refno);
+			txn.refno(refno);
 			orderService.updateRefno(order.getId(), refno);
 
 			return PREPARED | NO_JOIN;
 		} catch (Exception e) {
-			ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("order.creation.failed"));
+			txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("order.creation.failed"));
 			logger.error("Create Order Fail", e);
 			return ABORTED | NO_JOIN;
 		}

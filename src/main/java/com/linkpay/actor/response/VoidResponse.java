@@ -12,8 +12,8 @@ import com.linkpay.actor.ResponseActor;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.response.VoidResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 消费撤销的响应处理器
@@ -30,7 +30,7 @@ public class VoidResponse extends ResponseActor {
 	}
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 		// 撤销交易不需要特殊的报文处理
 	}
 
@@ -38,7 +38,7 @@ public class VoidResponse extends ResponseActor {
 	 * 更新交易状态
 	 */
 	@Override
-	protected void processTransStatus(Context context, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
+	protected void processTransStatus(TxnContext txn, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
 		Map<String, Object> param = new HashMap<String, Object>();
 		try {
 			String channelDate = DateUtils.mmddToYyyyMmDd(((VoidResponseEntity) entity).getHostDate());
@@ -68,7 +68,7 @@ public class VoidResponse extends ResponseActor {
 				}
 
 				// 更新原交易状态为已撤销
-				BankTransBean orialTrans = ContextUtil.getOrialTrans(context);
+				BankTransBean orialTrans = txn.orialTrans();
 				if (orialTrans != null) {
 					Map<String, Object> orialParam = new HashMap<String, Object>();
 					orialParam.put("id", orialTrans.getId());
@@ -84,14 +84,14 @@ public class VoidResponse extends ResponseActor {
 			transService.updateStatus(param);
 
 			// 交易同步（在业务逻辑执行完成后）
-			syncTransRecord(context, trans, entity);
+			syncTransRecord(txn, trans, entity);
 		} catch (Exception e) {
 			logger.error("Update transaction status failed", e);
 		}
 	}
 
 	@Override
-	protected void processErrorTransStatus(Context context, BankTransBean trans, String respCode, String respMsg) {
+	protected void processErrorTransStatus(TxnContext txn, BankTransBean trans, String respCode, String respMsg) {
 		try {
 			Map<String, Object> param = new HashMap<String, Object>();
 			param.put("id", trans.getId());

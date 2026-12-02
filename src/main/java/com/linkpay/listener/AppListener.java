@@ -18,8 +18,9 @@ import org.jpos.space.SpaceFactory;
 import org.jpos.transaction.Context;
 
 import com.linkpay.channel.pos.PosHandler;
+import com.linkpay.context.AppRuntime;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.StrUtil;
-import com.linkpay.util.ContextUtil;
 
 /**
  * POS监听器,业务处理的入口点
@@ -77,43 +78,44 @@ public class AppListener implements ISORequestListener, Configurable {
 	@SuppressWarnings("unchecked")
 	public boolean process(ISOSource source, ISOMsg request) {
 		Context context = new Context();
+		TxnContext txn = TxnContext.of(context);
 
 		/** 保存POS机与平台通讯的NACChannel对象 **/
-		ContextUtil.putSource(context, source);
+		txn.source(source);
 
 		/** 保存POS机请求的报文信息 **/
-		ContextUtil.putPosRequestMsg(context, request);
+		txn.request(request);
 
 		/** 保存请求的时间信息 **/
-		ContextUtil.putRequestDate(context, new Date());
+		txn.date(new Date());
 
 		try {
 			/**  保存POS上送的交易类型  **/
-			ContextUtil.putPosMsgType(context, request);
+			txn.resolvePosMsgType();
 
 			/** 保存POS上送的第46域的信息 **/
 			if (request.hasField(46)) {
 				Map<String, String> posField46 = posHandler.mapFromF46(request.getString(46));
-				ContextUtil.putPosField46(context, posField46);
-			}else{
-				ContextUtil.putPosField46(context, new HashMap<String, String>());
+				txn.posField46(posField46);
+			} else {
+				txn.posField46(new HashMap<String, String>());
 			}
 
 			/** 保存POS上送的第51域的信息 **/
 			if (request.hasField(51)) {
 				Map<String, String> posField51 = posHandler.mapFromF51(request.getString(51));
-				ContextUtil.putPosField51(context, posField51);
-				ContextUtil.putAppVersion(posField51.get("DF11"));
-				if(TextUtils.isEmpty(posField51.get("DF10"))){
-					ContextUtil.putModuleName("P62");
+				txn.posField51(posField51);
+				AppRuntime.setAppVersion(posField51.get("DF11"));
+				if (TextUtils.isEmpty(posField51.get("DF10"))) {
+					AppRuntime.setModuleName("P62");
 					logger.info("Default ModuleName: P62");
-				}else{
-					ContextUtil.putModuleName(posField51.get("DF10"));
-					logger.info("ModuleName: " + ContextUtil.getModuleName());
+				} else {
+					AppRuntime.setModuleName(posField51.get("DF10"));
+					logger.info("ModuleName: " + AppRuntime.getModuleName());
 				}
-				logger.info("AppVersion: " + ContextUtil.getAppVersion());
-			}else{
-				ContextUtil.putPosField51(context, new HashMap<String, String>());
+				logger.info("AppVersion: " + AppRuntime.getAppVersion());
+			} else {
+				txn.posField51(new HashMap<String, String>());
 			}
 		} catch (Exception e) {
 			logger.error("报文第46/51域解析失败", e);

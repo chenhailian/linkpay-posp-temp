@@ -14,8 +14,10 @@ import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
 import com.linkpay.channel.channel.kaidianbao.abs.AbstractKaiDianBao;
 import com.linkpay.channel.response.QrcodeEntity;
+import com.linkpay.context.TxnContext;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
-import com.linkpay.util.ContextUtil;
 
 import com.alibaba.fastjson.JSONObject;
 /**
@@ -27,28 +29,28 @@ import com.alibaba.fastjson.JSONObject;
 public class KaiDianBaoQrcodeQuery extends AbstractKaiDianBao {
 
 	@Override
-	protected void buildByContext(Context context, JSONObject sign, ISOMsg request, BankMerchBean merch, TermInfoBean term) throws Exception {
+	protected void buildByContext(Context context, KeyState sign, Message request, BankMerchBean merch, TermInfoBean term) throws Exception {
 		KaiDianBaoHandler kaiDianBaoHandler = (KaiDianBaoHandler) handler;
-		BankTransBean trans = ContextUtil.getOrialTrans(context);
+		BankTransBean trans = TxnContext.of(context).orialTrans();
 
-		request.set(0, "0300");
-		request.set(3, "801002");
-		request.set(11, trans.getChannelTraceno());
+		request.setMti("0300");
+		request.setField(3, "801002");
+		request.setField(11, trans.getChannelTraceno());
 		Date date = new Date();
-		request.set(12, TIME_FORMAT.format(date));//交易时间
-		request.set(13, DATE_FORMAT.format(date));//交易日期
+		request.setField(12, TIME_FORMAT.format(date));//交易时间
+		request.setField(13, DATE_FORMAT.format(date));//交易日期
 		if(trans.getInputType() == 31){
-			request.set(25, "69");// 67\68 扫码支付,69 条码支付
+			request.setField(25, "69");// 67\68 扫码支付,69 条码支付
 		}else if(trans.getInputType() == 32){
-			request.set(25, "68");// 67\68 扫码支付,69 条码支付
+			request.setField(25, "68");// 67\68 扫码支付,69 条码支付
 		}
-		request.set(41, merch.getChannelTermno());
-		request.set(42, merch.getChannelMerchno());
+		request.setField(41, merch.getChannelTermno());
+		request.setField(42, merch.getChannelMerchno());
 
 		Map<String, String> channelField48 = new HashMap<String, String>();
 		channelField48.put("C1", "C802000");// C800000-聚合支付,C801000-支付宝支付,C802000-微信支付,C803000-银联二维码支付
 		channelField48.put("C2", trans.getOrderno());// 客户端请求流水号
-		request.set(48, kaiDianBaoHandler.buildField48(channelField48));
+		request.setField(48, kaiDianBaoHandler.buildField48(channelField48));
 		setMacValue(request, sign);
 	}
 

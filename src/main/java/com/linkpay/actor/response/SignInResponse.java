@@ -13,13 +13,15 @@ import org.jpos.transaction.Context;
 
 import com.linkpay.actor.ResponseActor;
 import com.linkpay.channel.abs.ResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.crypto.Des;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.RandomUtil;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.key.KeyStateCodec;
 import com.linkpay.system.service.ParamService;
 import com.linkpay.term.bean.TermInfoBean;
-import com.linkpay.util.ContextUtil;
 
 import com.alibaba.fastjson.JSONObject;
 
@@ -38,10 +40,10 @@ public class SignInResponse extends ResponseActor {
 	private ParamService paramService = new ParamService(logger);
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 		String respCode = response.getString(39);
 		if ("97".equals(respCode)) {// 如果终端不存在，则提示用户进行注册
-			Map<String, String> param = ContextUtil.getPosField51(context);
+			Map<String, String> param = txn.posField51();
 			promptUserRegister(response, param);
 			return;
 		} else {
@@ -51,7 +53,7 @@ public class SignInResponse extends ResponseActor {
 		}
 
 		/** 设置平台商户号和平台商户名称 **/
-		TermInfoBean term = ContextUtil.getPlatformTerm(context);
+		TermInfoBean term = txn.platformTerm();
 		String field57 = term.getMerchno() + "|" + term.getMerchName();
 		response.set("57", field57.getBytes(StandardCharsets.UTF_8));
 		if (StrUtil.isEmpty(term.getRemark())) {
@@ -60,20 +62,15 @@ public class SignInResponse extends ResponseActor {
 			return;
 		}
 		JSONObject remark = JSONObject.parseObject(term.getRemark());
-		if (!remark.containsKey("down")) {
-			response.set("39", "ZZ");
-			setRespMsg(response, I18nUtil.getMessage("terminal.download.key.first"));
-			return;
-		}
-		JSONObject down = remark.getJSONObject("down");
-		if (!"00".equals(down.getString("code")) || StrUtil.isEmpty(down.getString("tmk"))) {
+		KeyState keyState = KeyStateCodec.decode(remark);
+		if (!keyState.hasDownloaded()) {
 			response.set("39", "ZZ");
 			setRespMsg(response, I18nUtil.getMessage("terminal.redownload.key"));
 			return;
 		}
 
 		/** 重置51域，强制显示信息管理菜单 **/
-		Map<String, String> param = ContextUtil.getPosField51(context);
+		Map<String, String> param = txn.posField51();
 		param.remove("DF20");
 		param.put("DF06", "1");// 签到下发,其他报文请求带上送签到下发的参数
 		param.put("DF23", "1");// 1-有信息管理菜单
@@ -82,7 +79,7 @@ public class SignInResponse extends ResponseActor {
 		/** 生成工作密钥 **/
 		StringBuffer sb = new StringBuffer();
 		byte[] zero = ISOUtil.hex2byte("0000000000000000");
-		byte[] tmkByte = ISOUtil.hex2byte(down.getString("tmk"));
+		byte[] tmkByte = ISOUtil.hex2byte(keyState.getTmk());
 		String tpk = RandomUtil.getDesKey(32);
 //		logger.info("生成随机的工作密钥TPK明文 ==> " + tpk);
 		byte[] tpkByte = ISOUtil.hex2byte(tpk);

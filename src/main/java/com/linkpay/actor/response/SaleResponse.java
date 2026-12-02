@@ -19,8 +19,8 @@ import com.linkpay.actor.ResponseActor;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.response.SaleResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.term.bean.TermInfoBean;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 刷卡消费
@@ -43,15 +43,15 @@ public class SaleResponse extends ResponseActor {
 	}
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 	}
 
 	@Override
-	protected void processFinally(Context context) {
+	protected void processFinally(TxnContext txn) {
 		try {
 			// 更新商户池日累计金额和月累计金额
-			if (Config.chkIfMerchPoolEnable() && (ContextUtil.getRealMerchMode(context) == MerchModeEnum.L1_MERCH.getCode())) {
-				String deviceId = ContextUtil.getDeviceId(context);
+			if (Config.chkIfMerchPoolEnable() && (txn.realMerchMode() == MerchModeEnum.L1_MERCH.getCode())) {
+				String deviceId = txn.deviceId();
 				if(deviceId == null || deviceId.isEmpty()){
 					logger.info("DeviceId is null or empty, skip update hit end time");
 					return;
@@ -88,18 +88,14 @@ public class SaleResponse extends ResponseActor {
 	 * 更新交易状态
 	 */
 	@Override
-	protected void processTransStatus(Context context, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
-		Date date = ContextUtil.getRequestDate(context);
-		TermInfoBean term = ContextUtil.getPlatformTerm(context);
+	protected void processTransStatus(TxnContext txn, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
+		Date date = txn.date();
+		TermInfoBean term = txn.platformTerm();
 		Map<String, Object> param = new HashMap<String, Object>();
 		boolean transOK = false;
 		SaleResponseEntity saleResponseEntity = (SaleResponseEntity) entity;
 		try {
 
-
-//			param.put("deviceId", ContextUtil.getDeviceId(context));
-//			param.put("username", ContextUtil.getUsername(context));
-//			param.put("password", ContextUtil.getPassword(context));
 
 			transOK = "00".equals(saleResponseEntity.getRespCode());
 			transSuccess = transOK;  // 记录交易状态，供 processFinally 使用
@@ -133,8 +129,8 @@ public class SaleResponse extends ResponseActor {
 			transService.updateStatus(param);
 
 			// 更新商户池日累计金额和月累计金额
-			if(transOK && Config.chkIfMerchPoolEnable() && (ContextUtil.getRealMerchMode(context) == MerchModeEnum.L1_MERCH.getCode())) {
-				merchPoolService.updateDailyAndMonthlyAmount(ContextUtil.getDeviceId(context), trans.getTransDate(), trans.getAmount());
+			if(transOK && Config.chkIfMerchPoolEnable() && (txn.realMerchMode() == MerchModeEnum.L1_MERCH.getCode())) {
+				merchPoolService.updateDailyAndMonthlyAmount(txn.deviceId(), trans.getTransDate(), trans.getAmount());
 			}
 
 			/** 判断是否需要更新服务费状态 **/
@@ -146,14 +142,14 @@ public class SaleResponse extends ResponseActor {
 			}
 
 			// 交易同步（在业务逻辑执行完成后）
-			syncTransRecord(context, trans, entity);
+			syncTransRecord(txn, trans, entity);
 		} catch (Exception e) {
 			logger.error("Update transaction status failed", e);
 		}
 	}
 
 	@Override
-	protected void processErrorTransStatus(Context context, BankTransBean trans, String respCode, String respMsg) {
+	protected void processErrorTransStatus(TxnContext txn, BankTransBean trans, String respCode, String respMsg) {
 		try {
 			Map<String, Object> param = new HashMap<String, Object>();
 			param.put("id", trans.getId());

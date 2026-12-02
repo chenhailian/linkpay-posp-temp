@@ -5,6 +5,7 @@ import org.jpos.transaction.Context;
 
 import com.linkpay.actor.ResponseActor;
 import com.linkpay.channel.abs.ResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
 
 /**
@@ -17,7 +18,7 @@ import com.linkpay.framework.util.I18nUtil;
 public class UnkownResponse extends ResponseActor {
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
 		String respCode = response.getString(39);
 		if ("00".equals(respCode)) {
 			response.set(39, "40");

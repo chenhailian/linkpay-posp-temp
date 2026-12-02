@@ -6,8 +6,8 @@ import org.jpos.transaction.Context;
 import org.jpos.transaction.GroupSelector;
 
 import com.linkpay.actor.AbstractActor;
+import com.linkpay.context.TxnContext;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 业务选择器
@@ -21,7 +21,7 @@ public class TypeSelector extends AbstractActor implements GroupSelector {
 	@Override
 	public String select(long id, Serializable serializable) {
 		Context context = (Context) serializable;
-		Type type = ContextUtil.getPosMsgType(context);
+		Type type = TxnContext.of(context).posMsgType();
 		String processor = cfg.get(type.getCode());
 		logger.info("TypeSelector: " + processor);
 		return processor;

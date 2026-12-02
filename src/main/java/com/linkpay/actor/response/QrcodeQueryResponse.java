@@ -11,9 +11,9 @@ import com.linkpay.actor.ResponseActor;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.response.QrcodeEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.StrUtil;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 聚合支付查询
@@ -33,10 +33,10 @@ public class QrcodeQueryResponse extends ResponseActor {
 	 * 更新交易状态
 	 */
 	@Override
-	protected void processTransStatus(Context context, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
+	protected void processTransStatus(TxnContext txn, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
 		Map<String, Object> param = new HashMap<String, Object>();
 		QrcodeEntity qrcodeEntity = (QrcodeEntity) entity;
-		BankTransBean orial = ContextUtil.getOrialTrans(context);
+		BankTransBean orial = txn.orialTrans();
 		try {
 			param.put("id", orial.getId());
 			param.put("status", qrcodeEntity.getStatus());
@@ -65,8 +65,8 @@ public class QrcodeQueryResponse extends ResponseActor {
 	}
 
 	@Override
-	protected void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception {
-		Map<String, String> param = ContextUtil.getPosField51(context);
+	protected void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception {
+		Map<String, String> param = txn.posField51();
 		QrcodeEntity qrcodeEntity = (QrcodeEntity) entity;
 		if (qrcodeEntity.getStatus() == 1 || qrcodeEntity.getStatus() == 2) {
 			if (!StrUtil.isEmpty(qrcodeEntity.getOrderno())) {
@@ -79,7 +79,7 @@ public class QrcodeQueryResponse extends ResponseActor {
 		response.set(51, posHandler.buildField51(param));
 
 		/** 设置打印信息 **/
-		BankTransBean trans = ContextUtil.getOrialTrans(context);
+		BankTransBean trans = txn.orialTrans();
 		StringBuffer sb = new StringBuffer();
 		sb.append(trans.getChannelMerchno());
 		sb.append(trans.getChannelTermno());

@@ -12,9 +12,11 @@ import com.linkpay.channel.abs.ResponseEntity;
 import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
 import com.linkpay.channel.channel.kaidianbao.abs.AbstractKaiDianBao;
 import com.linkpay.channel.response.EleSignEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
-import com.linkpay.util.ContextUtil;
 
 import com.alibaba.fastjson.JSONObject;
 /**
@@ -26,31 +28,32 @@ import com.alibaba.fastjson.JSONObject;
 public class KaiDianBaoEleSign extends AbstractKaiDianBao {
 
 	@Override
-	protected void buildByContext(Context context, JSONObject sign, ISOMsg request, BankMerchBean merch, TermInfoBean term) throws Exception {
-		ISOMsg pos = ContextUtil.getPosRequestMsg(context);
-		BankTransBean trans = ContextUtil.getOrialTrans(context);
+	protected void buildByContext(Context context, KeyState sign, Message request, BankMerchBean merch, TermInfoBean term) throws Exception {
+		TxnContext txn = TxnContext.of(context);
+		ISOMsg pos = txn.request();
+		BankTransBean trans = txn.orialTrans();
 		KaiDianBaoHandler kaiDianBaoHandler = (KaiDianBaoHandler) handler;
 
 		/**  构造电子签名报文  **/
-		request.set(0, "0920");// 消息类型
+		request.setMti("0920");// 消息类型
 		if (pos.hasField(2)) {
-			request.set(2, pos.getString(2));
+			request.setField(2, pos.getString(2));
 		}
 		if (pos.hasField(4)) {
-			request.set(4, pos.getString(4));
+			request.setField(4, pos.getString(4));
 		}
-		request.set(11, trans.getChannelTraceno());
+		request.setField(11, trans.getChannelTraceno());
 		if (pos.hasField(15)) {
-			request.set(15, pos.getString(15));
+			request.setField(15, pos.getString(15));
 		}
-		request.set(37, trans.getChannelRefno().getBytes());
-		request.set(41, merch.getChannelTermno());
-		request.set(42, merch.getChannelMerchno());
+		request.setField(37, trans.getChannelRefno().getBytes());
+		request.setField(41, merch.getChannelTermno());
+		request.setField(42, merch.getChannelMerchno());
 
 		if (pos.hasField(55)) {
-			request.set(55, pos.getString(55));
+			request.setField(55, pos.getString(55));
 		}
-		request.set(60, "07" + trans.getChannelBatchno());// 07+批次号
+		request.setField(60, "07" + trans.getChannelBatchno());// 07+批次号
 
 		/**  设置开店宝的定位信息  **/
 		if(!StrUtil.isEmpty(trans.getAddress())){
@@ -61,7 +64,7 @@ public class KaiDianBaoEleSign extends AbstractKaiDianBao {
 			}else{
 				channelField62.put("FF02", trans.getAddress().substring(0, index));
 			}
-			request.set(62, kaiDianBaoHandler.buildField62(channelField62));
+			request.setField(62, kaiDianBaoHandler.buildField62(channelField62));
 		}
 		setMacValue(request, sign);
 	}

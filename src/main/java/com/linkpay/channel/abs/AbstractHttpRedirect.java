@@ -14,11 +14,14 @@ import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.response.SaleResponseEntity;
 import com.linkpay.channel.response.VoidResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.http.YzyuePost;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.key.KeyStateCodec;
+import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 
 /**
  * HTTP渠道的抽象基类
@@ -43,7 +46,7 @@ public abstract class AbstractHttpRedirect extends AbstractRedirect {
 	 * HTTP渠道应该实现executeHttpTransaction方法
 	 */
 	@Override
-	protected void buildByContext(Context context, JSONObject sign, ISOMsg request,
+	protected void buildByContext(Context context, KeyState sign, Message request,
 			BankMerchBean merch, TermInfoBean term) throws Exception {
 		// HTTP渠道不需要构建8583请求报文
 		// 实际的请求构建在executeHttpTransaction中进行
@@ -53,7 +56,7 @@ public abstract class AbstractHttpRedirect extends AbstractRedirect {
 	 * HTTP渠道不需要MAC验证（使用其他安全机制如RSA签名）
 	 */
 	@Override
-	protected void macValid(ISOMsg response, JSONObject sign) throws Exception {
+	protected void macValid(Message response, KeyState sign) throws Exception {
 		// HTTP渠道不使用8583的MAC验证
 		// 各个渠道可以在executeHttpTransaction中实现自己的安全验证
 	}
@@ -101,7 +104,7 @@ public abstract class AbstractHttpRedirect extends AbstractRedirect {
 	protected JSONObject sendHttpRequest(Context context, String apiPath, JSONObject requestBody,
 			String token, String hitFrom) throws Exception {
 
-		BankChannelBean channel = ContextUtil.getChannelInfo(context);
+		BankChannelBean channel = TxnContext.of(context).channelInfo();
 		String baseUrl = buildBaseUrl(channel.getUrlRequest());
 		String url = baseUrl + apiPath;
 
@@ -159,15 +162,14 @@ public abstract class AbstractHttpRedirect extends AbstractRedirect {
 	 * @throws Exception
 	 */
 	protected String getToken(Context context) throws Exception {
-		BankMerchBean merch = ContextUtil.getChannelMerch(context);
-		JSONObject merchRemark = JSONObject.parseObject(merch.getRemark());
-		JSONObject down = merchRemark.getJSONObject("down");
+		BankMerchBean merch = TxnContext.of(context).channelMerch();
+		KeyState keyState = KeyStateCodec.decode(JSONObject.parseObject(merch.getRemark()));
 
-		if (down == null || !down.containsKey("token")) {
+		if (keyState.getToken() == null) {
 			throw new Exception("Token不存在，请先执行DownKey");
 		}
 
-		return down.getString("token");
+		return keyState.getToken();
 	}
 
 	/**
@@ -178,15 +180,14 @@ public abstract class AbstractHttpRedirect extends AbstractRedirect {
 	 * @throws Exception
 	 */
 	protected String getHitfrom(Context context) throws Exception {
-		BankMerchBean merch = ContextUtil.getChannelMerch(context);
-		JSONObject merchRemark = JSONObject.parseObject(merch.getRemark());
-		JSONObject down = merchRemark.getJSONObject("down");
+		BankMerchBean merch = TxnContext.of(context).channelMerch();
+		KeyState keyState = KeyStateCodec.decode(JSONObject.parseObject(merch.getRemark()));
 
-		if (down == null || !down.containsKey("hitfrom")) {
+		if (keyState.getHitfrom() == null) {
 			throw new Exception("Hitfrom不存在，请先执行DownKey");
 		}
 
-		return down.getString("hitfrom");
+		return keyState.getHitfrom();
 	}
 
 	/**
@@ -194,17 +195,16 @@ public abstract class AbstractHttpRedirect extends AbstractRedirect {
 	 *
 	 * @param context 上下文
 	 * @param merch 商户信息
-	 * @return 工作密钥JSON对象
+	 * @return 工作密钥态
 	 * @throws Exception
 	 */
-	protected JSONObject getWorkKeys(Context context, BankMerchBean merch) throws Exception {
-		JSONObject merchRemark = JSONObject.parseObject(merch.getRemark());
-		JSONObject sign = merchRemark.getJSONObject("sign");
+	protected KeyState getWorkKeys(Context context, BankMerchBean merch) throws Exception {
+		KeyState keyState = KeyStateCodec.decode(JSONObject.parseObject(merch.getRemark()));
 
-		if (sign == null) {
+		if (!keyState.hasSignedIn()) {
 			throw new Exception("工作密钥不存在，请先执行SignIn");
 		}
 
-		return sign;
+		return keyState;
 	}
 }

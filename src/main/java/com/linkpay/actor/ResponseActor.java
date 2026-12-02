@@ -18,14 +18,16 @@ import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.bank.service.BankOrderService;
 import com.linkpay.bank.service.BankTransService;
 import com.linkpay.channel.abs.ResponseEntity;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.crypto.Md5;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.Config;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.key.KeyStateCodec;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.term.service.TermInfoService;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 import com.linkpay.util.MacUtil;
 
 import com.alibaba.fastjson.JSONObject;
@@ -81,12 +83,13 @@ public abstract class ResponseActor extends AbstractActor {
 	@Override
 	public int prepareForAbort(long id, Serializable serializable) {
 		Context context = (Context) serializable;
-		Type type = ContextUtil.getPosMsgType(context);
-		BankOrderBean order = ContextUtil.getOrder(context);
-		ISOSource source = ContextUtil.getSource(context);
-		String respCode = ContextUtil.getRespCode(context);
-		String respMsg = ContextUtil.getRespMessage(context);
-		ResponseEntity entity = ContextUtil.getChannelResponseEntity(context);
+		TxnContext txn = TxnContext.of(context);
+		Type type = txn.posMsgType();
+		BankOrderBean order = txn.order();
+		ISOSource source = txn.source();
+		String respCode = txn.respCode();
+		String respMsg = txn.respMessage();
+		ResponseEntity entity = txn.channelResponseEntity();
 		ISOMsg response = null;
 		try {
 			/** 初始化交易状态和错误说明 **/
@@ -113,8 +116,8 @@ public abstract class ResponseActor extends AbstractActor {
 			}
 
 			/** 构造响应给POS机的报文 **/
-			ISOMsg channel = ContextUtil.getChannelResponseMsg(context);
-			response = buildResponse(context, channel, respCode, respMsg);
+			ISOMsg channel = txn.channelResponseMsg();
+			response = buildResponse(txn, channel, respCode, respMsg);
 
 			try {
 				/** 处理响应报文 **/
@@ -126,7 +129,7 @@ public abstract class ResponseActor extends AbstractActor {
 //						processMessage(context, response, entity);
 //					}
 //				}
-				processMessage(context, response, entity);
+			processMessage(txn, response, entity);
 			} catch (Exception e) {
 				response.set(39, "06");
 				setRespMsg(response, I18nUtil.getMessage("response.system.error"));
@@ -135,7 +138,7 @@ public abstract class ResponseActor extends AbstractActor {
 
 			/** 计算MAC **/
 			if (enableMac()) {
-				generateMac(context, response);
+				generateMac(txn, response);
 			}
 
 			/** 保存订单响应的报文 **/
@@ -150,16 +153,16 @@ public abstract class ResponseActor extends AbstractActor {
 			/** 更新交易状态 **/
 			BankTransBean trans = null;
 			if ((type.isPayment())) {
-				trans = ContextUtil.getTrans(context);
+				trans = txn.trans();
 			}else if( type.isVoid() || type.isReversal() || type.isRefund()){
-				trans = ContextUtil.getOrialTrans(context);
+				trans = txn.orialTrans();
 			}
 			if(trans != null){
 				// 扫码支付、扫码查询、刷卡消费这3类交易，要求entity不能为空
 				if (entity == null){//渠道无返回交易状态
-					processErrorTransStatus(context, trans, respCode, respMsg);
+					processErrorTransStatus(txn, trans, respCode, respMsg);
 				}else{//渠道有返回交易状态
-					processTransStatus(context, trans, response, entity);
+					processTransStatus(txn, trans, response, entity);
 				}
 				return PREPARED | NO_JOIN;
 			}else{
@@ -167,12 +170,12 @@ public abstract class ResponseActor extends AbstractActor {
 			}
 
 		} catch (Exception e) {
-			ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("response.system.error"));
+			txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("response.system.error"));
 			logger.error("系统处理异常", e);
 			/** 构造异常响应报文，确保终端能收到错误信息 **/
 			if (response == null) {
 				try {
-					ISOMsg request = ContextUtil.getPosRequestMsg(context);
+					ISOMsg request = txn.request();
 					if (request != null) {
 						// 构造最基本的错误响应
 						response = new ISOMsg();
@@ -193,7 +196,7 @@ public abstract class ResponseActor extends AbstractActor {
 			return ABORTED | NO_JOIN;
 		} finally {
 			/** 响应信息给POS机 **/
-			processFinally(context);
+			processFinally(txn);
 			response(source, response);
 		}
 	}
@@ -202,11 +205,12 @@ public abstract class ResponseActor extends AbstractActor {
 	 * 响应给POS机的报文增加额外的属性<br/>
 	 * 应用于如下的接口
 	 * @see
-	 * @param context
+	 * @param txn
+	 *            强类型交易上下文
 	 * @param response
 	 *            响应给POS机的报文
 	 */
-	protected abstract void processMessage(Context context, ISOMsg response, ResponseEntity entity) throws Exception;
+	protected abstract void processMessage(TxnContext txn, ISOMsg response, ResponseEntity entity) throws Exception;
 
 	/**
 	 * 成功交易后，是否计算MAC
@@ -225,8 +229,8 @@ public abstract class ResponseActor extends AbstractActor {
 	 * @param response
 	 * @throws Exception
 	 */
-	protected void generateMac(Context context, ISOMsg response) throws Exception {
-		TermInfoBean term = ContextUtil.getPlatformTerm(context);
+	protected void generateMac(TxnContext txn, ISOMsg response) throws Exception {
+		TermInfoBean term = txn.platformTerm();
 
 		// 检查终端信息是否存在
 		if (term == null) {
@@ -254,35 +258,24 @@ public abstract class ResponseActor extends AbstractActor {
 			return;
 		}
 
+		KeyState keyState = KeyStateCodec.decode(remark);
 
 		/** 判断是否完成了主密钥下载 **/
-		if (!remark.containsKey("down")) {
+		if (!keyState.hasDownloaded()) {
 			response.set("39", "ZZ");
 			setRespMsg(response, I18nUtil.getMessage("terminal.download.key.first"));
 			return;
 		}
-		JSONObject down = remark.getJSONObject("down");
-		if (!"00".equals(down.getString("code")) || StrUtil.isEmpty(down.getString("tmk"))) {
-			response.set("39", "ZZ");
-			setRespMsg(response, I18nUtil.getMessage("terminal.redownload.key"));
-			return;
-		}
 
 		/** 判断是否完成了签到 **/
-		if (!remark.containsKey("sign")) {
+		if (!keyState.hasSignedIn()) {
 			response.set("39", "ZZ");
 			setRespMsg(response, I18nUtil.getMessage("terminal.signin.first"));
 			return;
 		}
-		JSONObject sign = remark.getJSONObject("sign");
-		if (!"00".equals(sign.getString("code")) || StrUtil.isEmpty(sign.getString("tak"))) {
-			response.set("39", "ZZ");
-			setRespMsg(response, I18nUtil.getMessage("terminal.resign.in"));
-			return;
-		}
 
-		byte[] keyByte = ISOUtil.hex2byte(sign.getString("tak"));
-//		logger.info("工作密钥TAK:" + sign.getString("tak"));
+		byte[] keyByte = ISOUtil.hex2byte(keyState.getTak());
+//		logger.info("工作密钥TAK:" + keyState.getTak());
 		response.set(64, "0000000000000000");
 		String hex = ISOUtil.byte2hex(response.pack());
 		hex = hex.substring(0, hex.length() - 16);
@@ -296,8 +289,8 @@ public abstract class ResponseActor extends AbstractActor {
 	/**
 	 * 构造响应信息
 	 *
-	 * @param context
-	 *            上下文信息
+	 * @param txn
+	 *            强类型交易上下文
 	 * @param channel
 	 *            渠道响应
 	 * @param respCode
@@ -307,9 +300,9 @@ public abstract class ResponseActor extends AbstractActor {
 	 * @return
 	 * @throws Exception
 	 */
-	protected ISOMsg buildResponse(Context context, ISOMsg channel, String respCode, String respMsg) throws Exception {
-		Date date = ContextUtil.getRequestDate(context);
-		ISOMsg request = ContextUtil.getPosRequestMsg(context);
+	protected ISOMsg buildResponse(TxnContext txn, ISOMsg channel, String respCode, String respMsg) throws Exception {
+		Date date = txn.date();
+		ISOMsg request = txn.request();
 
 		/** 实现报文复制 **/
 		ISOMsg response = new ISOMsg();
@@ -364,31 +357,32 @@ public abstract class ResponseActor extends AbstractActor {
 	/**
 	 * 更新交易表的状态
 	 *
-	 * @param context
+	 * @param txn
+	 *            强类型交易上下文
 	 * @param trans
 	 * @param response
 	 * @param entity
 	 */
-	protected void processTransStatus(Context context, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
+	protected void processTransStatus(TxnContext txn, BankTransBean trans, ISOMsg response, ResponseEntity entity) {
 		// 统一处理交易同步
-		syncTransRecord(context, trans, entity);
+		syncTransRecord(txn, trans, entity);
 	}
 
 	/**
 	 * 统一处理交易记录同步（包含交易同步和ERS同步）
 	 *
-	 * @param context 交易上下文
+	 * @param txn 强类型交易上下文
 	 * @param entity 响应实体
 	 */
-	protected void syncTransRecord(Context context, BankTransBean trans, ResponseEntity entity) {
+	protected void syncTransRecord(TxnContext txn, BankTransBean trans, ResponseEntity entity) {
 		try {
-			Type type = ContextUtil.getPosMsgType(context);
+			Type type = txn.posMsgType();
 			boolean transOK = "00".equals(entity.getRespCode());
 			if (transOK) {
 				// 交易记录同步到ct_trx  && !Config.chkIfTransactionMockEnable()
 				if (TransHandle.chkSyncEnable) {
 					try{
-						transHandle.sendTransRecord(context, entity, type);
+						transHandle.sendTransRecord(txn.unwrap(), entity, type);
 					}catch (Exception e){
 						logger.error("Sync trans record failed", e);
 					}
@@ -397,7 +391,7 @@ public abstract class ResponseActor extends AbstractActor {
 				// 交易记录同步到ERS电子签购单系统  && !Config.chkIfTransactionMockEnable()
 				if (ErsHandle.chkErsEnable ) {
 					try{
-						ersHandle.sendErsRecord(context, entity, type);
+						ersHandle.sendErsRecord(txn.unwrap(), entity, type);
 					}catch (Exception e){
 						logger.error("Sync trans to ERS failed", e);
 					}
@@ -409,11 +403,11 @@ public abstract class ResponseActor extends AbstractActor {
 		}
 	}
 
-	protected void processErrorTransStatus(Context context, BankTransBean trans, String respCode, String respMsg){
+	protected void processErrorTransStatus(TxnContext txn, BankTransBean trans, String respCode, String respMsg){
 
 	}
 
-	protected void processFinally(Context context){
+	protected void processFinally(TxnContext txn){
 
 	}
 

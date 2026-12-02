@@ -9,9 +9,9 @@ import org.jpos.iso.ISOMsg;
 import org.jpos.transaction.Context;
 
 import com.linkpay.actor.AbstractActor;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 
 /**
  * 字段完整性检查
@@ -25,8 +25,9 @@ public class FieldActor extends AbstractActor {
 	@Override
 	public int prepare(long id, Serializable serializable) {
 		Context context = (Context) serializable;
-		Type type = ContextUtil.getPosMsgType(context);
-		ISOMsg request = ContextUtil.getPosRequestMsg(context);
+		TxnContext txn = TxnContext.of(context);
+		Type type = txn.posMsgType();
+		ISOMsg request = txn.request();
 		try {
 
 			/** 进行字段校验 **/
@@ -45,12 +46,12 @@ public class FieldActor extends AbstractActor {
 				logger.info("Check All Fields Successful");
 				return PREPARED | NO_JOIN;
 			} else {
-				ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("field.required.missing"));
+				txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("field.required.missing"));
 				logger.error("Lack Fields" + lack);
 				return ABORTED | NO_JOIN;
 			}
 		} catch (Exception e) {
-			ContextUtil.putRespInfo(context, cfg, I18nUtil.getMessage("field.validation.failed"));
+			txn.respInfo(cfg.get("error-code"), I18nUtil.getMessage("field.validation.failed"));
 			logger.error("Checking All Field Failed", e);
 			return ABORTED | NO_JOIN;
 		}

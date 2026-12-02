@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import com.linkpay.bank.bean.BankMerchBean;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.Config;
 import com.linkpay.framework.util.PrintUtils;
 import org.apache.commons.logging.Log;
@@ -21,7 +22,6 @@ import com.linkpay.merchpool.frequency.MerchFrequencyManager;
 import com.linkpay.merchpool.frequency.MerchFrequencyManagerFactory;
 import com.linkpay.merchpool.service.MerchMccParamsService;
 import com.linkpay.merchpool.service.MerchPoolService;
-import com.linkpay.util.ContextUtil;
 import com.linkpay.util.DateUtils;
 
 /**
@@ -105,7 +105,7 @@ public class MerchPoolHandle {
 					+ ", 时间=" + trans.getTransTime());
 			logger.info("地址信息: 省份=" + provinceCode + ", 城市=" + cityCode + ", 区=" + districtCode);
 			PrintUtils.setEnablePrintTable(false);
-			ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+			TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 
 			// 构建交易日期时间字符串
 			// 交易日期格式: YYYY-MM-DD, 交易时间格式: HH:MM:SS
@@ -123,7 +123,7 @@ public class MerchPoolHandle {
 					districtCode, transDate);
 			if (merchPoolList == null || merchPoolList.isEmpty()) {
 				logger.warn("商户池基础筛选后无有效商户");
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 				return null;
 			}
 			logger.info("获取基础商户列表（满足地址、有效期、状态条件）商户池数量及列表: " + merchPoolList.size());
@@ -191,7 +191,7 @@ public class MerchPoolHandle {
 			merchPoolList = filterByTxnMinInterval(context, merchPoolList, supportMccParamsList,
 					lastTransDateTimeList, transDate, transTime);
 			if (merchPoolList == null || merchPoolList.isEmpty()) {
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.txn.freq.too.high"));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.txn.freq.too.high"));
 				logger.info("所有MCC交易间隔时间检查均不通过");
 				return null;
 			}
@@ -204,7 +204,7 @@ public class MerchPoolHandle {
 					txnAmount, transDate, monthPrefix);
 			if (merchPoolList == null || merchPoolList.isEmpty()) {
 				logger.info("检查单日/单月累计限额过滤后无有效商户");
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 				return null;
 			}
 			logger.info("检查单日/单月累计限额过滤后商户池数量及列表: " + merchPoolList.size());
@@ -223,7 +223,7 @@ public class MerchPoolHandle {
 
 			if (merchPoolList.isEmpty()) {
 				logger.info("MCC码过滤后无有效商户");
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 				return null;
 			}
 
@@ -232,7 +232,7 @@ public class MerchPoolHandle {
 
 		} catch (Exception e) {
 			logger.error("商户池匹配异常", e);
-			ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+			TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 			return null;
 		}
 	}
@@ -293,7 +293,7 @@ public class MerchPoolHandle {
 					.orElse(null);
 
 			if (maxAmtFailed != null) {
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.txn.amt.above.max", maxAmtFailed));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.txn.amt.above.max", maxAmtFailed));
 			}
 			logger.info("所有MCC交易限额检查均不通过");
 			return null;
@@ -345,7 +345,7 @@ public class MerchPoolHandle {
 
 			String startTimeDisplay = formatTimeForDisplay(minStartTime);
 			String endTimeDisplay = formatTimeForDisplay(maxEndTime);
-			ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.txn.time.invalid", startTimeDisplay, endTimeDisplay));
+			TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.txn.time.invalid", startTimeDisplay, endTimeDisplay));
 			logger.info("所有MCC交易时间检查均不通过");
 			return null;
 		}
@@ -697,14 +697,14 @@ private MerchPoolBean filterAndSelectMerchant(Context context, List<MerchPoolBea
 
 			// 根据超限情况设置错误提示
 			if (allDailyExceeded && allMonthlyExceeded) {
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.daily.and.monthly.txn.limit.exceeded", dailyMaxHit, monthlyMaxHit));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.daily.and.monthly.txn.limit.exceeded", dailyMaxHit, monthlyMaxHit));
 			} else if (allDailyExceeded) {
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.daily.txn.limit.exceeded", dailyMaxHit));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.daily.txn.limit.exceeded", dailyMaxHit));
 			} else if (allMonthlyExceeded) {
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.monthly.txn.limit.exceeded", monthlyMaxHit));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.monthly.txn.limit.exceeded", monthlyMaxHit));
 			} else {
 				// 其他情况（理论上不应该出现）
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 			}
 			return null;
 		}
@@ -749,7 +749,7 @@ private MerchPoolBean filterAndSelectMerchant(Context context, List<MerchPoolBea
 	private MerchPoolBean filterAndSelectMerchantByFrequency(Context context, List<MerchPoolBean> merchPoolList,
 	                                           List<MerchMccParamsBean> mccParamsList) {
 		if (merchPoolList == null || merchPoolList.isEmpty()) {
-			ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+			TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 			return null;
 		}
 		logger.info("4.10 过滤使用频率过高的商户");
@@ -786,7 +786,7 @@ private MerchPoolBean filterAndSelectMerchant(Context context, List<MerchPoolBea
 			logger.info("频率控制过滤后剩余商户数量：" + availableMerchList.size());
 			if (availableMerchList.isEmpty()) {
 				logger.warn("所有商户均未释放，无可用商户");
-				ContextUtil.putRespInfo(context, "ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
+				TxnContext.of(context).respInfo("ZZ", I18nUtil.getMessage("merch.pool.system.busy.try.later"));
 				return null;
 			}
 		}

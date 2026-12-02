@@ -15,15 +15,20 @@ import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.bank.service.BankMerchService;
 import com.linkpay.bank.service.BankTransService;
-import com.linkpay.channel.inter.ChannelComm;
 import com.linkpay.channel.inter.ChannelRedirect;
 import com.linkpay.channel.inter.Handler;
+import com.linkpay.context.TxnContext;
 import com.linkpay.framework.crypto.Des;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.StrUtil;
+import com.linkpay.gateway.channel.ChannelConnector;
+import com.linkpay.gateway.channel.ChannelKeyManager;
+import com.linkpay.gateway.key.KeyState;
+import com.linkpay.gateway.key.KeyStateCodec;
+import com.linkpay.gateway.message.Iso8583Message;
+import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.type.Type;
-import com.linkpay.util.ContextUtil;
 
 import com.alibaba.fastjson.JSONObject;
 
@@ -41,9 +46,13 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 */
 	protected Log logger = getLogger();
 	/**
-	 * 渠道通讯的接口
+	 * 渠道密钥管理组件
 	 */
-	protected ChannelComm comm = getChannelComm();
+	protected ChannelKeyManager keyManager = getChannelKeyManager();
+	/**
+	 * 渠道通讯连接器组件
+	 */
+	protected ChannelConnector connector = getChannelConnector();
 	/**
 	 * 渠道处理的接口
 	 */
@@ -73,24 +82,25 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	@Override
 	public ISOMsg execute(Context context) throws Exception {
 
-		Type type = ContextUtil.getPosMsgType(context);
-		String refno = ContextUtil.getPlatformRefno(context);
+		TxnContext txn = TxnContext.of(context);
+		Type type = txn.posMsgType();
+		String refno = txn.refno();
 		BankTransBean trans = null;
 
-		BankChannelBean channel = ContextUtil.getChannelInfo(context);
-		BankMerchBean merch = ContextUtil.getChannelMerch(context);
-		TermInfoBean term = ContextUtil.getPlatformTerm(context);
+		BankChannelBean channel = txn.channelInfo();
+		BankMerchBean merch = txn.channelMerch();
+		TermInfoBean term = txn.platformTerm();
 
 		if(type != null && type.isPayment()){
-			trans = ContextUtil.getTrans(context);
+			trans = txn.trans();
 		}else if(type != null && type.isReversal()){
-			trans = ContextUtil.getOrialTrans(context);
+			trans = txn.orialTrans();
 		}
 
 
 		/** 交易前的预处理(主密钥下载和签到) **/
 		JSONObject remark = initialMerchRemark(context, channel, merch, trans, type, refno);
-		JSONObject sign = getTermWorkKey(context, remark, merch, type, refno);
+		KeyState sign = getTermWorkKey(context, remark, merch, type, refno);
 
 		/** 判断是否使用HTTP协议 **/
 		if (isHttpProtocol()) {
@@ -108,12 +118,12 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 */
 	protected ISOMsg execute8583Transaction(Context context, Type type, String refno,
 			BankTransBean trans, BankChannelBean channel, BankMerchBean merch,
-			TermInfoBean term, JSONObject sign) throws Exception {
+			TermInfoBean term, KeyState sign) throws Exception {
 
 		/** 发送交易报文给渠道 **/
 		ISOMsg request = new ISOMsg();
 		request.setPackager(handler.getBodyPackager());
-		buildByContext(context, sign, request, merch, term);
+		buildByContext(context, sign, new Iso8583Message(request), merch, term);
 		updateChannelTraceno(sign, request, trans, type);
 
 		if ("0200690000".equals(type.getCode()) && !directCode() && !"0940".equals(type.getName())) {
@@ -121,7 +131,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 		}
 
 		/** 发送报文给渠道方，并接收数据返回 **/
-		ISOMsg response = comm.receiveBySend(context, request, channel, refno);
+		ISOMsg response = sendRequest(context, request, channel, refno);
 		if (response == null) {
 			return null;
 		}
@@ -131,9 +141,35 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 
 		/** 验证渠道返回的MAC是否正确 **/
 		if (response.hasField(64)) {
-			macValid(response, sign);
+			macValid(new Iso8583Message(response), sign);
 		}
 		return response;
+	}
+
+	/**
+	 * 通过渠道通讯连接器发送 8583 报文并同步接收响应。
+	 *
+	 * <p>
+	 * 将 {@code ISOMsg} 包装为协议中立的 {@link Message} 后交给连接器发送，
+	 * 再把响应还原为 {@code ISOMsg}。这是切流后交易报文收发的统一出口。
+	 * </p>
+	 *
+	 * @param context 交易上下文
+	 * @param request 8583 请求报文
+	 * @param channel 渠道信息
+	 * @param refno 平台参考号（作为报文头第 2 域）
+	 * @return 8583 响应报文，超时返回 null
+	 * @throws Exception 通讯失败
+	 */
+	protected ISOMsg sendRequest(Context context, ISOMsg request, BankChannelBean channel, String refno) throws Exception {
+		Message respMsg = connector.send(context, new Iso8583Message(request), channel, refno);
+		if (respMsg == null) {
+			return null;
+		}
+		if (!(respMsg instanceof Iso8583Message)) {
+			throw new IllegalArgumentException("期望 Iso8583Message，实际为 " + respMsg.getClass().getName());
+		}
+		return ((Iso8583Message) respMsg).unwrap();
 	}
 
 	/**
@@ -207,8 +243,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 
 		if (!remark.containsKey("down")) {
 			/** 下载渠道终端的主密钥 **/
-			JSONObject down = getTermMasterKey(context, remark, channel, merch, trans, type, refno);
-			remark.put("down", down);
+			getTermMasterKey(context, remark, channel, merch, trans, type, refno);
 		}
 		merch.setRemark(remark.toJSONString());
 		return remark;
@@ -227,9 +262,9 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @return
 	 * @throws Exception
 	 */
-	protected JSONObject getTermMasterKey(Context context, JSONObject remark, BankChannelBean channel, BankMerchBean merch, BankTransBean trans, Type type, String refno) throws Exception {
-		JSONObject down = comm.downKey(context, merch, refno);
-		remark.put("down", down);
+	protected KeyState getTermMasterKey(Context context, JSONObject remark, BankChannelBean channel, BankMerchBean merch, BankTransBean trans, Type type, String refno) throws Exception {
+		KeyState down = keyManager.downKey(context, merch, refno);
+		KeyStateCodec.encode(remark, down);
 		/** 重置交易流水表中的渠道商户号和渠道终端号 **/
 //		if (type.isSale()) {
 //			if (trans != null) {
@@ -252,30 +287,30 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @return
 	 * @throws Exception
 	 */
-	protected JSONObject getTermWorkKey(Context context, JSONObject remark, BankMerchBean merch, Type type, String refno) throws Exception {
-		JSONObject sign = null;
+	protected KeyState getTermWorkKey(Context context, JSONObject remark, BankMerchBean merch, Type type, String refno) throws Exception {
+		KeyState sign = null;
 
 		/** 需要重新进行签到 **/
 		boolean hasWorkKey = false;
 		if(remark.containsKey("sign")){
-			sign = remark.getJSONObject("sign");
-			if(comm.chkIfSignIn(sign)){
+			sign = KeyStateCodec.decode(remark);
+			if(keyManager.chkIfSignIn(sign)){
 				hasWorkKey = true;
 			}
 		}
 		if (!remark.containsKey("sign") || !hasWorkKey) {
-			sign = comm.signIn(context, merch, refno);
-			remark.put("sign", sign);
+			sign = keyManager.signIn(context, merch, refno);
+			KeyStateCodec.encode(remark, sign);
 			merch.setRemark(remark.toJSONString());
 		}
-		sign = remark.getJSONObject("sign");
+		sign = KeyStateCodec.decode(remark);
 
 		/** 生成批次号和流水号 **/
-		String batchno = sign.getString("batchno");
+		String batchno = sign.getBatchno();
 		if (StrUtil.isEmpty(batchno) || !StrUtil.isInteger(batchno)) {
 			batchno = "000001";
 		}
-		String traceno = sign.getString("traceno");
+		String traceno = sign.getTraceno();
 		if (StrUtil.isEmpty(traceno) || !StrUtil.isInteger(traceno)) {
 			traceno = "000001";
 		}
@@ -283,9 +318,9 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 			traceno = "000000" + (Integer.parseInt(traceno) + 1);
 			traceno = traceno.substring(traceno.length() - 6);
 		}
-		sign.put("batchno", batchno);
-		sign.put("traceno", traceno);
-		remark.put("sign", sign);
+		sign.setBatchno(batchno);
+		sign.setTraceno(traceno);
+		KeyStateCodec.encode(remark, sign);
 		merch.setRemark(remark.toJSONString());
 		merchService.updateRemark(merch.getId(), remark);
 		return sign;
@@ -300,7 +335,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @param type
 	 * @throws SQLException
 	 */
-	private void updateChannelTraceno(JSONObject sign, ISOMsg request, BankTransBean trans, Type type) throws SQLException {
+	private void updateChannelTraceno(KeyState sign, ISOMsg request, BankTransBean trans, Type type) throws SQLException {
 		if (type.isSale()) {
 			if (trans != null) {
 				String channelBatchno = "";
@@ -309,10 +344,10 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 					if (channelBatchno.length() >= 8) {
 						channelBatchno = channelBatchno.substring(2, 8);
 					} else {
-						channelBatchno = sign.getString("batchno");
+						channelBatchno = sign.getBatchno();
 					}
 				} else {
-					channelBatchno = sign.getString("batchno");
+					channelBatchno = sign.getBatchno();
 				}
 				transService.updateChannelTraceno(trans.getId(), channelBatchno, request.getString(11));
 			}
@@ -373,17 +408,16 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @param channelTpk
 	 * @throws ISOException
 	 */
-	protected void pinBlock(ISOMsg pos, ISOMsg channel, TermInfoBean term, String channelTpk) throws Exception {
+	protected void pinBlock(ISOMsg pos, Message channel, TermInfoBean term, String channelTpk) throws Exception {
 		if (!pos.hasField(52)) {
 			return;
 		}
 		byte[] field52 = ISOUtil.hex2byte(pos.getString(52));
-		JSONObject remark = JSONObject.parseObject(term.getRemark());
-		JSONObject sign = remark.getJSONObject("sign");
-		String posTpk = sign.getString("tpk");
+		KeyState keyState = KeyStateCodec.decode(JSONObject.parseObject(term.getRemark()));
+		String posTpk = keyState.getTpk();
 		byte[] pinBlock = Des.decrypt(ISOUtil.hex2byte(posTpk), field52);
 		byte[] res = Des.encrypt(ISOUtil.hex2byte(channelTpk), pinBlock);
-		channel.set(52, ISOUtil.byte2hex(res));
+		channel.setField(52, ISOUtil.byte2hex(res));
 	}
 
 	protected byte[] getPlainPinBlock(ISOMsg pos, TermInfoBean term) throws Exception{
@@ -391,9 +425,8 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 			return null;
 		}
 		byte[] field52 = ISOUtil.hex2byte(pos.getString(52));
-		JSONObject remark = JSONObject.parseObject(term.getRemark());
-		JSONObject sign = remark.getJSONObject("sign");
-		String posTpk = sign.getString("tpk");
+		KeyState keyState = KeyStateCodec.decode(JSONObject.parseObject(term.getRemark()));
+		String posTpk = keyState.getTpk();
 		byte[] pinBlock = Des.decrypt(ISOUtil.hex2byte(posTpk), field52);
 		return pinBlock;
 	}
@@ -406,18 +439,25 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	protected abstract Handler getChannelHandler();
 
 	/**
-	 * 获取渠道处理的实现类
+	 * 获取渠道密钥管理组件
 	 *
 	 * @return
 	 */
-	protected abstract ChannelComm getChannelComm();
+	protected abstract ChannelKeyManager getChannelKeyManager();
+
+	/**
+	 * 获取渠道通讯连接器组件
+	 *
+	 * @return
+	 */
+	protected abstract ChannelConnector getChannelConnector();
 
 	/**
 	 * 签名验证
 	 *
 	 * @throws Exception
 	 */
-	protected abstract void macValid(ISOMsg response, JSONObject sign) throws Exception;
+	protected abstract void macValid(Message response, KeyState sign) throws Exception;
 
 	/**
 	 * 构造报文
@@ -429,6 +469,6 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @param term
 	 * @throws Exception
 	 */
-	protected abstract void buildByContext(Context context, JSONObject sign, ISOMsg request, BankMerchBean merch, TermInfoBean term) throws Exception;
+	protected abstract void buildByContext(Context context, KeyState sign, Message request, BankMerchBean merch, TermInfoBean term) throws Exception;
 
 }
