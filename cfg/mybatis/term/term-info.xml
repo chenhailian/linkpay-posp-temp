@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	终端的mapper文件
+-->
+<mapper namespace="com.linkpay.term.dao.TermInfoDao">
+	<!--
+		表名
+	-->
+	<sql id="tableName">
+		term_info
+	</sql>
+	<!--
+		字段映射关系
+	-->
+	<sql id="fieldMapping">
+		id as id,
+		merch_enable as merchEnable,
+		branchno as branchno,
+		branch_name as branchName,
+		agentno as agentno,
+		agent_name as agentName,
+		merch_mode as merchMode,
+		merchno as merchno,
+		merch_name as merchName,
+		termno as termno,
+		term_type as termType,
+		firm_code as firmCode,
+		model_code as modelCode,
+		serialno as serialno,
+		status as status,
+		bind_status as bindStatus,
+		bind_time as bindTime,
+		fee as fee,
+		fee_status as feeStatus,
+		fee_status_desc as feeStatusDesc,
+		remark as remark,
+		add_time as addTime
+	</sql>
+	<!--
+		设置服务费状态
+	-->
+	<update
+		id="updateFee"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			fee_status = #{status},
+			fee_status_desc = #{statusDesc}
+		where
+			id = #{id}
+	</update>
+	<!--
+		修改备注信息
+	-->
+	<update
+		id="updateRemark"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			remark = #{remark}
+		where
+			id = #{id}
+	</update>
+	<!--
+		根据终端号获取信息
+	-->
+	<select
+		id="listByTermno"
+		parameterType="Map"
+		resultType="TermInfoBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			termno = #{termno}
+			<if test="merchno != null and merchno != ''">
+				and merchno = #{merchno}
+			</if>
+			and status = 1
+	</select>
+	<!--
+		根据机身号获取终端信息
+	-->
+	<select
+		id="getBySerialno"
+		parameterType="Map"
+		resultType="TermInfoBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			serialno = #{serialno} and merch_enable = 1
+	</select>
+</mapper>

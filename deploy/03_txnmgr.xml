@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<txnmgr name="pos-txnmgr" class="org.jpos.transaction.TransactionManager" logger="Q2">
+	<!-- 控制是否打印context的内容 -->
+	<property name="debug" value="false" />
+	<property name="profiler" value="false" />
+	<property name="queue" value="txnmgr" />
+	<property name="space" value="tspace:pos" />
+	<property name="persistent-space" value="tspace:txnmgr" />
+    <!--	含义： 最大活跃会话数限制-->
+    <!--	0的特殊含义： 不限制（使用max-sessions作为限制）-->
+    <!--	非0值： 会进一步限制并发数-->
+	<property name="max-active-sessions" value="0" />
+
+	<!--	含义： TransactionManager的初始工作线程数（类似minSessions）-->
+	<!--	作用： 启动时预创建2个线程来处理交易-->
+	<!--	建议值： CPU核心数 × 1-2-->
+<!--	<property name="sessions" value="20" />-->
+
+	<!--	含义： 线程池扩容的阈值/触发点-->
+	<!--	作用： 当队列中积压的交易数 ≥ 1时，开始创建新线程-->
+	<!--	范围： 从sessions扩展到max-sessions-->
+<!--	<property name="threshold" value="10" />-->
+
+	<!--	含义： TransactionManager的n最大并发处理线程数（类似maxSessions）-->
+	<!--	作用： 同时最多处理5笔交易-->
+	<!--	关键： 这个值不应该设置成500！-->
+<!--	<property name="max-sessions" value="100" />-->
+
+
+	<property name="sessions" value="2" />
+	<property name="threshold" value="1" />
+	<property name="max-sessions" value="5" />
+
+	<!-- 业务选择器 -->
+	<participant class="com.linkpay.actor.selector.TypeSelector"
+		logger="Q2">
+		<property name="0200000000" value="CommValid Trans Mac Channel Sale" memo="消费" />
+		<property name="0200690000" value="CommValid Trans Mac Channel QrcodePay" memo="聚合支付消费" />
+		<property name="0200700000" value="CommValid Mac Query Channel QrcodeQuery" memo="聚合支付查询" />
+		<property name="0200200000" value="CommValid Query Trans Mac Channel Void" memo="消费撤销" />
+		<property name="0220200000" value="CommValid Query Trans Mac Channel Refund" memo="退货交易" />
+		<property name="0400000000" value="CommValid Query Mac Channel Reversal" memo="消费冲正" />
+		<property name="0400200000" value="CommValid Query Mac Channel Reversal" memo="撤销冲正" />
+		<property name="0800004" value="CommValid SignIn" memo="签到" />
+		<property name="0800410" value="CommValid KeyDown" memo="主密钥下载" />
+		<property name="0800510" value="Address" memo="交易地址查询" />
+		<property name="0820002" value="CommValid Null" memo="签退" />
+		<property name="0820301" value="CommValid Null" memo="线路检测" />
+		<property name="0000000" value="CommValid Unkown" memo="未知" />
+		<property name="0900" value="CommValid Query Channel EleTicket" memo="电子小票" />
+		<property name="0920" value="CommValid Mac Query Channel EleSign" memo="获取支付二维码" />
+		<property name="0940" value="Qrcode" memo="电子签名" />
+		<property name="1900" value="CommValid MerchMng" memo="商户管理" />
+	</participant>
+
+	<!-- 获取支付二维码 -->
+	<group name="Qrcode">
+		<participant class="com.linkpay.actor.query.QrcodeActor"
+			logger="Q2">
+			<property name="error-code" value="06" />
+		</participant>
+	</group>
+
+	<!-- 交易地址查询 -->
+	<group name="Address">
+		<!-- 报文入库 -->
+		<participant class="com.linkpay.actor.generate.OrderActor"
+			logger="Q2">
+			<property name="error-code" value="06" />
+		</participant>
+		<participant class="com.linkpay.actor.response.AddressResponse"
+			logger="Q2">
+			<property name="error-code" value="06" />
+		</participant>
+	</group>
+
+	<!-- 通用的验证 -->
+	<group name="CommValid">
+		<!-- 报文入库 -->
+		<participant class="com.linkpay.actor.generate.OrderActor"
+			logger="Q2">
+			<property name="error-code" value="06" />
+		</participant>
+		<!-- 验证报文是否完整 -->
+		<participant class="com.linkpay.actor.valid.FieldActor"
+			logger="Q2">
+			<property name="error-code" value="30" />
+		</participant>
+		<!-- 验证商户终端信息是否存在 -->
+		<participant class="com.linkpay.actor.valid.TermActor"
+			logger="Q2">
+			<property name="error-code" value="97" />
+		</participant>
+	</group>
+
+	<!-- 签名验证 -->
+	<group name="Mac">
+		<participant class="com.linkpay.actor.valid.MacActor"
+			logger="Q2">
+			<property name="error-code" value="A0" />
+		</participant>
+	</group>
+
+	<!-- 交易入库 -->
+	<group name="Trans">
+		<participant class="com.linkpay.actor.generate.TransActor"
+			logger="Q2">
+			<property name="error-code" value="06" />
+		</participant>
+	</group>
+
+	<!-- 交易查询 -->
+	<group name="Query">
+		<participant class="com.linkpay.actor.query.TransActor"
+			logger="Q2">
+			<property name="error-code" value="25" />
+		</participant>
+	</group>
+
+	<!-- 渠道处理 -->
+	<group name="Channel">
+		<participant class="com.linkpay.actor.channel.ChannelQueryActor"
+			logger="Q2">
+			<property name="error-code" value="67" />
+		</participant>
+		<participant class="com.linkpay.actor.channel.ChannelRedirectActor"
+			logger="Q2">
+			<property name="error-code" value="96" />
+		</participant>
+	</group>
+
+	<!-- 银行卡消费 -->
+	<group name="Sale">
+		<participant class="com.linkpay.actor.response.SaleResponse"
+			logger="Q2">
+			<property name="unset" value="14 22 23 26 35 36 45 46 52 53 62" />
+			<property name="set" value="12 13 15 20 32 37 43 44 51 55 57 59 62 63 64" />
+		</participant>
+	</group>
+
+	<!-- 消费撤销 -->
+	<group name="Void">
+		<participant class="com.linkpay.actor.response.VoidResponse"
+			logger="Q2">
+			<property name="unset" value="14 22 23 26 35 36 45 46 52 53 62" />
+			<property name="set" value="12 13 15 20 32 37 43 44 51 55 57 59 62 63 64" />
+		</participant>
+	</group>
+
+	<!-- 退货交易 -->
+	<group name="Refund">
+		<participant class="com.linkpay.actor.response.RefundResponse"
+					 logger="Q2">
+			<property name="unset" value="14 22 23 26 35 36 45 46 52 53 62" />
+			<property name="set" value="12 13 15 20 32 37 43 44 51 55 57 59 62 63 64" />
+		</participant>
+	</group>
+
+	<!-- 冲正(消费冲正和撤销冲正共用) -->
+	<group name="Reversal">
+		<participant class="com.linkpay.actor.response.ReversalResponse"
+			logger="Q2">
+			<property name="unset" value="14 22 23 26 35 36 45 46 52 53 62" />
+			<property name="set" value="12 13 15 37 43 44 51 57 64" />
+		</participant>
+	</group>
+
+	<!-- 聚合支付消费 -->
+	<group name="QrcodePay">
+		<participant class="com.linkpay.actor.response.QrcodePayResponse"
+			logger="Q2">
+			<property name="unset" value="22 62" />
+			<property name="set" value="12 13 15 37 43 64" />
+		</participant>
+	</group>
+
+	<!-- 聚合支付查询 -->
+	<group name="QrcodeQuery">
+		<participant class="com.linkpay.actor.response.QrcodeQueryResponse"
+			logger="Q2">
+			<property name="set" value="12 13 15 37 56 64" />
+		</participant>
+	</group>
+
+	<!-- 电子签名 -->
+	<group name="EleSign">
+		<participant class="com.linkpay.actor.response.EleSignResponse"
+			logger="Q2">
+			<property name="set" value="12 13 46 51 64" />
+		</participant>
+	</group>
+
+	<!-- 电子小票 -->
+	<group name="EleTicket">
+		<participant class="com.linkpay.actor.response.EleTicketResponse"
+			logger="Q2">
+			<property name="set" value="12 13 46 51" />
+		</participant>
+	</group>
+
+	<!-- 签到 -->
+	<group name="SignIn">
+		<participant class="com.linkpay.actor.response.SignInResponse"
+			logger="Q2">
+			<property name="set" value="12 13" />
+		</participant>
+	</group>
+
+	<!-- 主密钥下载 -->
+	<group name="KeyDown">
+		<participant class="com.linkpay.actor.response.KeyDownResponse"
+			logger="Q2">
+			<property name="set" value="12 13" />
+		</participant>
+	</group>
+
+	<!-- 商户管理 -->
+	<group name="MerchMng">
+		<participant class="com.linkpay.actor.response.MerchMngResponse"
+			logger="Q2">
+			<property name="unset" value="64" />
+		</participant>
+	</group>
+
+	<!-- 未知的交易类型 -->
+	<group name="Unkown">
+		<participant class="com.linkpay.actor.response.UnkownResponse"
+			logger="Q2">
+			<property name="set" value="12 13" />
+		</participant>
+	</group>
+
+	<!-- 空响应的交易类型 -->
+	<group name="Null">
+		<participant class="com.linkpay.actor.response.NullResponse"
+			logger="Q2">
+			<property name="set" value="12 13" />
+		</participant>
+	</group>
+
+</txnmgr>

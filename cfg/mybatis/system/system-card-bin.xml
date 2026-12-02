@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	银行的mapper文件
+-->
+<mapper namespace="com.linkpay.finance.dao.CardBinDao">
+	<!--
+		表名
+	-->
+	<sql id="tableName">
+		system_card_bin
+	</sql>
+	<!--
+		字段映射关系
+	-->
+	<sql id="fieldMapping">
+		id as id,
+		card_bin as cardBin,
+		card_length as cardLength,
+		bank_name as bankName,
+		card_type as cardType,
+		card_name as cardName,
+		bank_code as bankCode,
+		bank_id as bankId,
+		abbr as abbr,
+		area as area,
+		bank_phone as bankPhone,
+		bank_url as bankUrl,
+		bank_logo as bankLogo,
+		add_time as addTime
+	</sql>
+	<!--
+		根据卡号获取卡BIN信息
+	-->
+	<select
+		id="getByCardno"
+		parameterType="String"
+		resultType="CardBinBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			#{cardno} like concat(card_bin, '%')
+		order by
+			length(card_bin) desc
+		limit
+			1
+	</select>
+</mapper>

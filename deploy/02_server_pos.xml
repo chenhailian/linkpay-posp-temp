@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<server
+	name="server-pos"
+	class="org.jpos.q2.iso.QServer">
+<!--	logger="Q2">-->
+	<attr name="port" type="int">19527</attr>
+<!--	<attr name="maxSessions" type="int">500</attr>-->
+<!--	<attr name="minSessions" type="int">20</attr>-->
+
+	<attr name="maxSessions" type="int">5</attr>
+	<attr name="minSessions" type="int">2</attr>
+	<channel
+		name="channel-pos"
+		class="org.jpos.iso.channel.NACChannel"
+		packager="org.jpos.iso.packager.GenericPackager"
+		header="0000000000000000000000">
+		<property name="packager-config" value="cfg/packager/pos_body.xml" />
+		<!-- 是否监听心跳 -->
+		<!-- <property name="expect-keep-alive" value="true" /> -->
+		<!-- <filter
+			class="org.jpos.iso.filter.DebugFilter"
+			direction="both"
+			logger="Q2">
+		</filter> -->
+		<filter
+			class="com.linkpay.channel.pos.PosFilter"
+			direction="both">
+		</filter>
+	</channel>
+	<request-listener
+		class="com.linkpay.listener.AppListener">
+<!--		logger="Q2">-->
+		<property name="queue" value="txnmgr"/>
+		<property name="space" value="tspace:pos"/>
+        <!-- cashup后台最大超时时间为30s，所以这里设置40s-->
+		<property name="timeout" value="50000"/>
+	</request-listener>
+</server>

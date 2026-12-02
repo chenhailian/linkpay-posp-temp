@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.linkpay.merchpool.dao.MerchMccParamsDao">
+
+	<resultMap type="com.linkpay.merchpool.bean.MerchMccParamsBean" id="MerchMccParamsResultMap">
+		<result property="id" column="id" />
+		<result property="channelCode" column="channel_code" />
+		<result property="channelName" column="channel_name" />
+		<result property="mccCode" column="mcc_code" />
+		<result property="mccName" column="mcc_name" />
+		<result property="productDesc" column="product_desc" />
+		<result property="chkTxnAmtLimit" column="chk_txn_amt_limit" />
+		<result property="txnAmtLimit" column="txn_amt_limit" />
+		<result property="chkTxnValidTime" column="chk_txn_valid_time" />
+		<result property="txnValidStartTime" column="txn_valid_start_time" />
+		<result property="txnValidEndTime" column="txn_valid_end_time" />
+		<result property="chkDailyAmtLimit" column="chk_daily_amt_limit" />
+		<result property="dailyAmtLimit" column="daily_amt_limit" />
+		<result property="chkMonthlyAmtLimit" column="chk_monthly_amt_limit" />
+		<result property="monthlyAmtLimit" column="monthly_amt_limit" />
+		<result property="chkTxnMinIntervalMin" column="chk_txn_min_interval_min" />
+		<result property="txnMinIntervalMin" column="txn_min_interval_min" />
+		<result property="leftIntervalSec" column="left_interval_sec" />
+		<result property="rightIntervalSec" column="right_interval_sec" />
+		<result property="addTime" column="add_time" />
+		<result property="updateTime" column="update_time" />
+	</resultMap>
+
+	<!-- 根据ID查询 -->
+	<select id="selectById" parameterType="Integer" resultMap="MerchMccParamsResultMap">
+		select * from merch_mcc_params where id = #{id}
+	</select>
+
+	<!-- 根据MCC码查询 -->
+	<select id="selectByMccCode" parameterType="String" resultMap="MerchMccParamsResultMap">
+		select * from merch_mcc_params where mcc_code = #{mccCode}
+	</select>
+
+	<!-- 根据MCC码列表批量查询 -->
+	<select id="listByMccCodes" parameterType="List" resultMap="MerchMccParamsResultMap">
+		select * from merch_mcc_params
+		where mcc_code in
+		<foreach collection="list" item="mccCode" open="(" separator="," close=")">
+			#{mccCode}
+		</foreach>
+	</select>
+
+	<!-- 查询所有MCC参数配置 -->
+	<select id="listAll" resultMap="MerchMccParamsResultMap">
+		select * from merch_mcc_params
+	</select>
+
+
+	<!-- 查询所有ChannelCode渠道下的所有MCC参数配置 -->
+	<select id="listByChannelCode" parameterType="String" resultMap="MerchMccParamsResultMap">
+		select * from merch_mcc_params
+		         where channel_code = #{_parameter}
+	</select>
+
+	<!-- 新增MCC参数配置 -->
+	<insert id="insert" parameterType="com.linkpay.merchpool.bean.MerchMccParamsBean" useGeneratedKeys="true" keyProperty="id">
+		insert into merch_mcc_params (
+			mcc_code, mcc_name, product_desc,
+			chk_txn_amt_limit, txn_amt_limit,
+			chk_txn_valid_time, txn_valid_start_time, txn_valid_end_time,
+			chk_daily_amt_limit, daily_amt_limit,
+			chk_monthly_amt_limit, monthly_amt_limit,
+			chk_txn_min_interval_min, txn_min_interval_min,
+			left_interval_sec, right_interval_sec,
+			add_time, update_time
+		) values (
+			#{mccCode}, #{mccName}, #{productDesc},
+			#{chkTxnAmtLimit}, #{txnAmtLimit},
+			#{chkTxnValidTime}, #{txnValidStartTime}, #{txnValidEndTime},
+			#{chkDailyAmtLimit}, #{dailyAmtLimit},
+			#{chkMonthlyAmtLimit}, #{monthlyAmtLimit},
+			#{chkTxnMinIntervalMin}, #{txnMinIntervalMin},
+			#{leftIntervalSec}, #{rightIntervalSec},
+			#{addTime}, #{updateTime}
+		)
+	</insert>
+
+	<!-- 更新MCC参数配置 -->
+	<update id="update" parameterType="com.linkpay.merchpool.bean.MerchMccParamsBean">
+		update merch_mcc_params
+		set mcc_name = #{mccName},
+			product_desc = #{productDesc},
+			chk_txn_amt_limit = #{chkTxnAmtLimit},
+			txn_amt_limit = #{txnAmtLimit},
+			chk_txn_valid_time = #{chkTxnValidTime},
+			txn_valid_start_time = #{txnValidStartTime},
+			txn_valid_end_time = #{txnValidEndTime},
+			chk_daily_amt_limit = #{chkDailyAmtLimit},
+			daily_amt_limit = #{dailyAmtLimit},
+			chk_monthly_amt_limit = #{chkMonthlyAmtLimit},
+			monthly_amt_limit = #{monthlyAmtLimit},
+			chk_txn_min_interval_min = #{chkTxnMinIntervalMin},
+			txn_min_interval_min = #{txnMinIntervalMin},
+			left_interval_sec = #{leftIntervalSec},
+			right_interval_sec = #{rightIntervalSec},
+			update_time = #{updateTime}
+		where id = #{id}
+	</update>
+
+</mapper>

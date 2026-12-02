@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="GBK" ?>
+<!DOCTYPE configuration PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-config.dtd">
+<!--
+	MyBatis的主配置文件
+-->
+<configuration>
+
+	<!-- 引用conf.properties配置文件 -->
+	<properties url="file:cfg/mybatis/db.properties"/>
+
+	<settings>
+		<!-- 打开SQL 日志-->
+<!--		<setting name="logPrefix" value="stdout." />-->
+<!--		<setting name="logImpl" value="LOG4J" />-->
+		<!-- 关闭 SQL 日志输出 -->
+		<setting name="logImpl" value="NO_LOGGING" />
+		<setting name="cacheEnabled" value="true"/>
+	</settings>
+
+	<typeAliases>
+		<package name="com.linkpay.finance.bean"/>
+		<package name="com.linkpay.system.bean"/>
+		<package name="com.linkpay.bank.bean"/>
+		<package name="com.linkpay.term.bean"/>
+		<package name="com.linkpay.merchpool.bean"/>
+	</typeAliases>
+
+	<!-- 数据库连接 -->
+	<environments default="dataSource">
+		<environment id="dataSource">
+			<transactionManager type="JDBC" />
+			<dataSource type="POOLED">
+				<!-- 数据库基本信息 -->
+				<property name="driver" value="${db_driver}" />
+				<property name="url" value="${db_url}" />
+				<property name="username" value="${db_user}" />
+				<property name="password" value="${db_pass}" />
+				<!-- 解决MySQL的8小时问题和连接超时问题 -->
+				<property name="poolPingEnabled" value="true"/>
+				<property name="poolPingQuery" value="select 1"/>
+				<!-- 每20秒检测一次连接是否有效，避免连接被服务器关闭 -->
+				<property name="poolPingConnectionsNotUsedFor" value="20000"/>
+				<!-- 设置连接池最大值 -->
+                <property name="poolMaximumActiveConnections" value="50" />
+                <property name="poolMaximumIdleConnections" value="20" />
+                <!-- 设置连接超时时间为60秒 -->
+                <property name="poolMaximumCheckoutTime" value="60000" />
+                <!-- 在被强制返回之前，池中连接被检查的时间 -->
+                <property name="poolTimeToWait" value="20000" />
+			</dataSource>
+		</environment>
+	</environments>
+
+	<mappers>
+		<mapper url="file:cfg/mybatis/bank/bank-channel.xml" />
+		<mapper url="file:cfg/mybatis/bank/bank-merch.xml" />
+		<mapper url="file:cfg/mybatis/bank/bank-order.xml" />
+		<mapper url="file:cfg/mybatis/bank/bank-trans.xml" />
+
+		<mapper url="file:cfg/mybatis/term/term-info.xml" />
+
+		<mapper url="file:cfg/mybatis/system/system-card-bin.xml" />
+		<mapper url="file:cfg/mybatis/system/system-param.xml" />
+
+		<!-- 商户池相关mapper -->
+		<mapper url="file:cfg/mybatis/merchpool/merch-pool.xml" />
+		<mapper url="file:cfg/mybatis/merchpool/merch-mcc-params.xml" />
+	</mappers>
+</configuration>

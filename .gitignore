@@ -1,0 +1,61 @@
+# 编译输出
+target/
+bin/
+lib/
+build/
+out/
+*.jar
+*.war
+*.ear
+
+# IDE文件
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+*.swp
+*.swo
+
+# Eclipse
+.settings/
+.project
+.classpath
+
+# NetBeans
+nbproject/
+nbactions.xml
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 日志文件
+*.log
+logs/
+
+# 临时文件
+*.tmp
+*.temp
+
+
+# 数据库文件
+*.db
+*.sqlite
+
+# Maven包装器（如果需要可以取消注释）
+# .mvn/
+# mvnw
+# mvnw.cmd
+
+# Gradle（如果使用Gradle）
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+
+# 依赖下载（可选）
+**/node_modules/
+
+# 测试报告
+test-output/
+reports/

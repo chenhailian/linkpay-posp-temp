@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.linkpay.merchpool.dao.MerchPoolDao">
+
+	<resultMap type="com.linkpay.merchpool.bean.MerchPoolBean" id="MerchPoolResultMap">
+		<result property="id" column="id" />
+		<result property="channelCode" column="channel_code" />
+		<result property="channelName" column="channel_name" />
+		<result property="mccCode" column="mcc_code" />
+		<result property="mccName" column="mcc_name" />
+		<result property="deviceId" column="device_id" />
+		<result property="username" column="username" />
+		<result property="password" column="password" />
+		<result property="merchStatus" column="merch_status" />
+		<result property="chkMerchValidDate" column="chk_merch_valid_date" />
+		<result property="merchValidStartDate" column="merch_valid_start_date" />
+		<result property="merchValidEndDate" column="merch_valid_end_date" />
+		<result property="addrInfo" column="addr_info" />
+		<result property="chkAddrProvince" column="chk_addr_province" />
+		<result property="addrProvinceName" column="addr_province_name" />
+		<result property="addrProvinceCode" column="addr_province_code" />
+		<result property="chkAddrCity" column="chk_addr_city" />
+		<result property="addrCityName" column="addr_city_name" />
+		<result property="addrCityCode" column="addr_city_code" />
+		<result property="chkAddrDistrict" column="chk_addr_district" />
+		<result property="addrDistrictName" column="addr_district_name" />
+		<result property="addrDistrictCode" column="addr_district_code" />
+		<result property="hitCount" column="hit_count" />
+		<result property="lastHitTime" column="last_hit_time" />
+		<result property="nextAllowTime" column="next_allow_time" />
+		<result property="auditTime" column="audit_time" />
+		<result property="totalDailyDate" column="total_daily_date" />
+		<result property="totalDailyAmount" column="total_daily_amount" />
+		<result property="totalMonthlyDate" column="total_monthly_date" />
+		<result property="totalMonthlyAmount" column="total_monthly_amount" />
+		<result property="remark" column="remark" />
+		<result property="addTime" column="add_time" />
+		<result property="updateTime" column="update_time" />
+	</resultMap>
+
+	<!-- 根据ID查询 -->
+	<select id="selectById" parameterType="Integer" resultMap="MerchPoolResultMap">
+		select * from merch_pool where id = #{id}
+	</select>
+
+	<!-- 根据deviceId查询 -->
+	<select id="selectByDeviceId" parameterType="String" resultMap="MerchPoolResultMap">
+		select * from merch_pool where device_id = #{deviceId}
+	</select>
+
+	<!-- 条件查询商户池列表 -->
+	<select id="listByCondition" parameterType="Map" resultMap="MerchPoolResultMap">
+		select * from merch_pool
+		where merch_status = 1
+	    <if test="channelCode != null and channelCode != ''">
+			and channel_code = #{channelCode}
+		</if>
+		<if test="transDate != null and transDate != ''">
+			and (chk_merch_valid_date = 0
+				or (merch_valid_start_date &lt;= #{transDate} and merch_valid_end_date &gt;= #{transDate}))
+		</if>
+		<if test="provinceCode != null and provinceCode != ''">
+			and (chk_addr_province = 0 or addr_province_code = #{provinceCode})
+		</if>
+		<if test="cityCode != null and cityCode != ''">
+			and (chk_addr_city = 0 or addr_city_code = #{cityCode})
+		</if>
+		<if test="districtCode != null and districtCode != ''">
+			and (chk_addr_district = 0 or addr_district_code = #{districtCode})
+		</if>
+		order by hit_count asc, last_hit_time asc
+	</select>
+
+	<!-- 查询所有启用的商户 -->
+	<select id="listActive" resultMap="MerchPoolResultMap">
+		select * from merch_pool where merch_status = 1
+	</select>
+
+	<!-- 更新命中信息 -->
+	<update id="updateHitCount" parameterType="Map">
+		update merch_pool
+		set hit_count = IFNULL(hit_count, 0) + 1
+		where id = #{id}
+	</update>
+
+	<!-- 更新命中信息 -->
+	<update id="updateLastHitTime" parameterType="Map">
+		update merch_pool
+		set last_hit_time = #{lastHitTime}
+		where id = #{id}
+	</update>
+
+	<!-- 更新下次允许的时间 -->
+	<update id="updateNextAllowTime" parameterType="Map">
+		update merch_pool
+		set next_allow_time = #{nextAllowTime}
+		where id = #{id}
+	</update>
+
+	<!-- 更新当日累计金额 -->
+	<update id="updateDailyAmount" parameterType="Map">
+		update merch_pool
+		set total_daily_date = #{totalDailyDate},
+			total_daily_amount = #{totalDailyAmount}
+		where id = #{id}
+	</update>
+
+	<!-- 更新当月累计金额 -->
+	<update id="updateMonthlyAmount" parameterType="Map">
+		update merch_pool
+		set total_monthly_date = #{totalMonthlyDate},
+			total_monthly_amount = #{totalMonthlyAmount}
+		where id = #{id}
+	</update>
+
+	<!-- 更新当日和当月累计金额（原子操作，解决竞态条件）-->
+	<update id="updateDailyAndMonthlyAmount" parameterType="Map">
+		update merch_pool
+		set total_daily_date = #{totalDailyDate},
+			total_daily_amount = CASE
+				WHEN total_daily_date = #{totalDailyDate} THEN IFNULL(total_daily_amount, 0) + #{transAmount}
+				ELSE #{transAmount}
+			END,
+		    total_monthly_date = #{totalMonthlyDate},
+			total_monthly_amount = CASE
+				WHEN total_monthly_date = #{totalMonthlyDate} THEN IFNULL(total_monthly_amount, 0) + #{transAmount}
+				ELSE #{transAmount}
+			END
+		where device_id = #{deviceId}
+	</update>
+
+
+	<!-- 新增商户池记录 -->
+	<insert id="insert" parameterType="com.linkpay.merchpool.bean.MerchPoolBean" useGeneratedKeys="true" keyProperty="id">
+		insert into merch_pool (
+			mcc_code, mcc_name, device_id, username, password, merch_status,
+			chk_merch_valid_date, merch_valid_start_date, merch_valid_end_date,
+			addr_info, chk_addr_province, addr_province_name, addr_province_code,
+			chk_addr_city, addr_city_name, addr_city_code,
+			chk_addr_district, addr_district_name, addr_district_code,
+			hit_count, last_hit_time, next_allow_time, audit_time,
+			total_daily_date, total_daily_amount, total_monthly_date, total_monthly_amount,
+			remark, add_time, update_time
+		) values (
+			#{mccCode}, #{mccName}, #{deviceId}, #{username}, #{password}, #{merchStatus},
+			#{chkMerchValidDate}, #{merchValidStartDate}, #{merchValidEndDate},
+			#{addrInfo}, #{chkAddrProvince}, #{addrProvinceName}, #{addrProvinceCode},
+			#{chkAddrCity}, #{addrCityName}, #{addrCityCode},
+			#{chkAddrDistrict}, #{addrDistrictName}, #{addrDistrictCode},
+			#{hitCount}, #{lastHitTime}, #{nextAllowTime}, #{auditTime},
+			#{totalDailyDate}, #{totalDailyAmount}, #{totalMonthlyDate}, #{totalMonthlyAmount},
+			#{remark}, #{addTime}, #{updateTime}
+		)
+	</insert>
+
+	<!-- 更新商户池记录 -->
+	<update id="update" parameterType="com.linkpay.merchpool.bean.MerchPoolBean">
+		update merch_pool
+		set mcc_code = #{mccCode},
+			mcc_name = #{mccName},
+			username = #{username},
+			password = #{password},
+			merch_status = #{merchStatus},
+			chk_merch_valid_date = #{chkMerchValidDate},
+			merch_valid_start_date = #{merchValidStartDate},
+			merch_valid_end_date = #{merchValidEndDate},
+			addr_info = #{addrInfo},
+			chk_addr_province = #{chkAddrProvince},
+			addr_province_name = #{addrProvinceName},
+			addr_province_code = #{addrProvinceCode},
+			chk_addr_city = #{chkAddrCity},
+			addr_city_name = #{addrCityName},
+			addr_city_code = #{addrCityCode},
+			chk_addr_district = #{chkAddrDistrict},
+			addr_district_name = #{addrDistrictName},
+			addr_district_code = #{addrDistrictCode},
+			remark = #{remark},
+			update_time = #{updateTime}
+		where id = #{id}
+	</update>
+
+</mapper>

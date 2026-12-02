@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel-adaptor
+	name="client_cashup"
+	class="org.jpos.q2.iso.ChannelAdaptor"
+	logger="Q2">
+	<channel
+		class="com.linkpay.channel.channel.cashup.CashUpChannelAdaptor"
+		packager="org.jpos.iso.packager.GenericPackager"
+		header="0000000000000000000000">
+		<!--dev-->
+		<property name="host" value="https://tucanos-miniatm.cashlez.com" />
+		<property name="port" value="443" />
+		<property name="expect-keep-alive" value="true" />
+		<property name="packager-config" value="cfg/packager/pos_body.xml" />
+		<property name="packager-header" value="cfg/packager/pos_header.xml"/>
+		<filter
+			class="com.linkpay.channel.channel.cashup.CashUpFilter"
+			direction="both">
+		</filter>
+	</channel>
+	<space>tspace:cashup</space>
+	<in>cashup_in</in>
+	<out>cashup_out</out>
+	<reconnect-delay>30000</reconnect-delay>
+	<keep-alive>no</keep-alive>
+	<ignore-iso-exceptions>no</ignore-iso-exceptions>
+	<write-only>no</write-only>
+	<timeout>40000</timeout>
+	<wait-for-workers-on-stop>yes</wait-for-workers-on-stop>
+</channel-adaptor>

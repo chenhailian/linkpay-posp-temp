@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	银行卡渠道的mapper文件
+-->
+<mapper namespace="com.linkpay.bank.dao.BankChannelDao">
+	<!--
+		表名
+	-->
+	<sql id="tableName">
+		bank_channel
+	</sql>
+	<!--
+		字段映射关系
+	-->
+	<sql id="fieldMapping">
+		id as id,
+		app_code as appCode,
+		channel_code as channelCode,
+		channel_name as channelName,
+		url_request as urlRequest,
+		status as status,
+		branch as branch,
+		remark as remark,
+		add_time as addTime
+	</sql>
+	<!--
+		根据渠道代码查询渠道信息
+	-->
+	<select
+		id="getByChannelCode"
+		parameterType="String"
+		resultType="BankChannelBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			channel_code = #{channelCode}
+			and status = 1
+	</select>
+</mapper>

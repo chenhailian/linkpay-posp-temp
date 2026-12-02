@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	交易订单的mapper文件
+-->
+<mapper namespace="com.linkpay.bank.dao.BankOrderDao">
+	<!--
+		表名
+	-->
+	<sql id="tableName">
+		bank_order
+	</sql>
+	<!--
+		新增信息
+	-->
+	<insert
+		id="insert"
+		parameterType="BankOrderBean"
+    	useGeneratedKeys="true"
+    	keyProperty="id">
+		insert into <include refid="tableName"/>(
+			branchno, branch_name, agentno, agent_name, merchno,
+			merch_name, trans_date, trans_time, code_memo, termno,
+			serialno, address, batchno, traceno, remark
+		)values(
+			#{branchno}, #{branchName}, #{agentno}, #{agentName}, #{merchno},
+			#{merchName}, #{transDate}, #{transTime}, #{codeMemo}, #{termno},
+			#{serialno}, #{address}, #{batchno}, #{traceno}, #{remark}
+		)
+	</insert>
+	<!--
+		设置交易的参考号
+	-->
+	<update
+		id="updateRefno"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			refno = #{refno}
+		where
+			id = #{id}
+	</update>
+	<!--
+		设置交易的商户信息
+	-->
+	<update
+		id="updateMerchInfo"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			branchno = #{branchno},
+			branch_name = #{branchName},
+			agentno = #{agentno},
+			agent_name = #{agentName},
+			merchno = #{merchno},
+			merch_name = #{merchName},
+			termno = #{termno}
+		where
+			id = #{id}
+	</update>
+	<!--
+		设置交易的响应信息
+	-->
+	<update
+		id="updateResponse"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			resp_code = #{respCode},
+			resp_msg = #{respMsg}
+		where
+			id = #{id}
+	</update>
+	<!--
+		设置交易的备注信息
+	-->
+	<update
+		id="updateRemark"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			remark = #{remark}
+		where
+			id = #{id}
+	</update>
+</mapper>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	银行卡商户的mapper文件
+-->
+<mapper namespace="com.linkpay.bank.dao.BankMerchDao">
+	<!--
+		表名
+	-->
+	<sql id="tableName">
+		bank_merch
+	</sql>
+	<!--
+		字段映射关系
+	-->
+	<sql id="fieldMapping">
+		id as id,
+		trans_type as transType,
+	    is_active as isActive,
+		channel_status as channelStatus,
+		channel_code as channelCode,
+		channel_name as channelName,
+		merch_mode as merchMode,
+		device_id as deviceId,
+		username as username,
+		password as password,
+		channel_merchno as channelMerchno,
+		channel_merch_name as channelMerchName,
+		channel_termno as channelTermno,
+		orderno as orderno,
+		status as status,
+		platform_branchno as platformBranchno,
+		platform_merchno as platformMerchno,
+		platform_merch_name as platformMerchName,
+		platform_termno as platformTermno,
+		addr_info as addrInfo,
+		addr_province_name as addrProvinceName,
+		addr_province_code as addrProvinceCode,
+		addr_city_name as addrCityName,
+		addr_city_code as addrCityCode,
+		addr_district_name as addrDistrictName,
+		addr_district_code as addrDistrictCode,
+		settle_type as settleType,
+		remark as remark,
+		add_time as addTime,
+		qr_mid as qrMid,
+		qr_extend_json as qrExtendJson
+	</sql>
+	<!--
+		修改商户信息
+	-->
+	<update
+		id="updateMerchInfo"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+
+		<if test="merchno != null and merchno != ''">
+			channel_merchno = #{merchno},
+		</if>
+		<if test="merchName != null and merchName != ''">
+			channel_merch_name = #{merchName},
+		</if>
+		<if test="termno != null and termno != ''">
+			channel_termno = #{termno}
+		</if>
+		where
+			id = #{id}
+	</update>
+	<!--
+		修改备注信息
+	-->
+	<update
+		id="updateRemark"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			remark = #{remark}
+		where
+			id = #{id}
+	</update>
+	<!--
+		根据平台商户和和终端号获取信息
+	-->
+	<select
+		id="listByPlatformTermno"
+		parameterType="Map"
+		resultType="BankMerchBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			platform_merchno = #{merchno}
+			and platform_termno = #{termno}
+			and status = 4
+	</select>
+	<!--
+		根据渠道商户和和终端号获取信息
+	-->
+	<select
+		id="getByChannelTermno"
+		parameterType="Map"
+		resultType="BankMerchBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			channel_merchno = #{merchno}
+			and channel_termno = #{termno}
+			and status = 4
+	</select>
+</mapper>

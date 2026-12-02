@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+	参数维护的mapper文件
+-->
+<mapper namespace="com.linkpay.system.dao.ParamDao">
+	<!--
+		参数维护的表名
+	-->
+	<sql id="tableName">
+		system_param
+	</sql>
+	<!--
+		参数维护的字段映射关系(明细)
+	-->
+	<sql id="fieldMapping">
+   		id as id,
+   		module_name as moduleName,
+   		param_code as paramCode,
+   		param_value as paramValue,
+   		param_memo as paramMemo,
+   		update_time as updateTime,
+   		add_time as addTime
+	</sql>
+	<!--
+		根据参数名更新参数值
+	-->
+	<update
+		id="updateByCode"
+		parameterType="Map">
+		update
+			<include refid="tableName"/>
+		set
+			param_value = #{paramValue},
+			update_time = #{updateTime}
+		where
+			param_code = #{paramCode}
+	</update>
+	<!--
+		通过参数代码获取参数维护信息
+	-->
+	<select
+		id="listByCode"
+		parameterType="String"
+		resultType="ParamBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			param_code in (
+			<foreach collection="array" item="item" index="index" separator=",">
+				#{item}
+			</foreach>
+			)
+	</select>
+	<!--
+		通过参数代码获取参数维护信息
+	-->
+	<select
+		id="listByPrefix"
+		parameterType="String"
+		resultType="ParamBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+			param_code like concat(#{prefix}, '%')
+	</select>
+	<!--
+		通过设备名称和参数代码获取参数维护信息
+	-->
+	<select
+		id="getByCode"
+		parameterType="String"
+		resultType="ParamBean">
+		select
+			<include refid="fieldMapping"/>
+		from
+			<include refid="tableName"/>
+		where
+		    module_name = #{moduleName}
+			and param_code = #{paramCode}
+	</select>
+
+
+	<!--
+		通过和参数代码获取参数维护信息
+	-->
+	<select
+			id="getByCodeEx"
+			parameterType="String"
+			resultType="ParamBean">
+		select
+		<include refid="fieldMapping"/>
+		from
+		<include refid="tableName"/>
+		where
+		    param_code = #{paramCode}
+	</select>
+</mapper>

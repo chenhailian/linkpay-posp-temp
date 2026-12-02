@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd">
+<properties version="1.0">
+	<entry key="branch.no">100</entry>
+	<entry key="branch.name">System</entry>
+
+	<entry key="agent.no">000001</entry>
+	<entry key="agent.name">LinkPay</entry>
+
+
+	<!-- Service Fee Configuration -->
+	<!-- 是否启用服务费激活设备功能: true-启用, false-不启用-->
+	<entry key="service.fee.enable">false</entry>
+
+    <!-- Merch Pool Configuration -->
+    <!-- 是否启用商户池功能: true-启用, false-不启用-->
+	<entry key="merch.pool.enable">false</entry>
+	<!-- 同一张卡单一商户(deviceId)当日交易最大次数-->
+	<entry key="merch.pool.daily.txn.max.hit.per.card">5</entry>
+	<!-- 同一张卡单一商户(deviceId)当月交易最大次数-->
+	<entry key="merch.pool.monthly.txn.max.hit.per.card">10</entry>
+
+	<!-- Merch Pool Frequency Control Configuration -->
+	<!-- 是否启用商户池跨卡号频率控制: true-启用, false-不启用 -->
+	<entry key="merch.pool.frequency.control.enable">true</entry>
+	<!-- 频率控制缓存模式: local-本地缓存(单机), redis-Redis缓存(集群) -->
+	<entry key="merch.pool.frequency.cache.mode">local</entry>
+	<!-- Redis配置(仅当cache.mode=redis时生效) -->
+	<entry key="merch.pool.frequency.redis.host">127.0.0.1</entry>
+	<entry key="merch.pool.frequency.redis.port">6379</entry>
+	<entry key="merch.pool.frequency.redis.password">123456</entry>
+	<entry key="merch.pool.frequency.redis.database">0</entry>
+	<entry key="merch.pool.frequency.redis.timeout">3000</entry>
+	<!-- 权重计算时间窗口(秒)，用于统计商户在此时间段内的使用频率 -->
+	<entry key="merch.pool.frequency.weight.window.sec">1800</entry>
+	<!-- 权重计算最大值，权重越高被选中概率越低 -->
+	<entry key="merch.pool.frequency.weight.max">100</entry>
+
+
+    <!-- Transaction sync to agent system -->
+	<!-- 是否启用同步交易功能: true-启用, false-不启用-->
+	<entry key="sync.trans.enable">false</entry>
+	<!-- 同步异步方式发送数据: 0-同步发送数据1次, 1-异步发送数据1次 >1(异步发送数据多次）-->
+	<entry key="sync.trans.mode">1</entry>
+
+	<!-- 同步交易的URL地址-->
+	<!-- PROD -->
+<!--	<entry key="sync.trans.url">http://localhost:28084/upchannel/posp/trans</entry>-->
+	<!-- DEV -->
+	<entry key="sync.trans.url">http://vietnatech.work:16650/upchannel/posp/trans</entry>
+
+	<!-- Ers sync to ERS System -->
+	<!-- 是否启用同步ERS交易功能: true-启用, false-不启用-->
+	<entry key="sync.ers.enable">false</entry>
+	<!-- 同步ERS交易的URL地址-->
+	<!-- PROD -->
+	<!--	<entry key="sync.trans.url">http://localhost:28084/upchannel/posp/trans</entry>-->
+	<!-- DEV -->
+	<entry key="sync.ers.url">http://vietnatech.work:16600/ers/v1/privileged-api/trans-record/add</entry>
+
+
+
+
+
+</properties>

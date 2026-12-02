@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel-adaptor
+	name="client_kdb"
+	class="org.jpos.q2.iso.ChannelAdaptor"
+	logger="Q2">
+	<channel
+		class="com.linkpay.channel.channel.kaidianbao.KaiDianBaoAdaptor"
+		packager="org.jpos.iso.packager.GenericPackager"
+		header="0000000000000000000000">
+		<property name="host" value="192.168.71.3" />
+		<property name="port" value="6003" />
+		<property name="expect-keep-alive" value="true" />
+		<property name="packager-config" value="cfg/packager/pos_body.xml" />
+		<property name="packager-header" value="cfg/packager/pos_header.xml"/>
+		<filter
+			class="com.linkpay.channel.channel.kaidianbao.KaiDianBaoFilter"
+			direction="both"
+			logger="Q2">
+		</filter>
+	</channel>
+	<space>tspace:kdb</space>
+	<in>kdb_in</in>
+	<out>kdb_out</out>
+	<reconnect-delay>30000</reconnect-delay>
+	<keep-alive>yes</keep-alive>
+	<ignore-iso-exceptions>no</ignore-iso-exceptions>
+	<write-only>no</write-only>
+	<timeout>30000</timeout>
+	<wait-for-workers-on-stop>yes</wait-for-workers-on-stop>
+</channel-adaptor>

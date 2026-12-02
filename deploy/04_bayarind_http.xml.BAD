@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	Bayarind QRIS HTTP入站接口服务
+	启动内嵌JDK HttpServer，暴露SNAP规范的入站接口供bayarind渠道回调调用
+	
+	对外暴露接口：
+	1. POST /snap/v1.0/access-token/b2b  — bayarind获取访问令牌
+	2. POST /snap/v1.0/qr/qr-mpm-notify  — bayarind推送支付通知回调
+-->
+<qbean name="bayarind-http"
+	class="com.linkpay.channel.channel.bayarind.qris.http.BayarindHttpServerQBean"
+	logger="Q2">
+	<!-- HTTP服务监听端口 -->
+	<property name="port" value="9090" />
+</qbean>
