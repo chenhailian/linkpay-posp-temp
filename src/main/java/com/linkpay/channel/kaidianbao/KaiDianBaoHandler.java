@@ -1,4 +1,4 @@
-package com.linkpay.channel.channel.kaidianbao;
+package com.linkpay.channel.kaidianbao;
 
 import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
@@ -405,28 +405,4 @@ public class KaiDianBaoHandler extends AbstractHandler {
 		return ISOUtil.byte2hex(field62Inter.map2byte(param));
 	}
 
-	/**
-	 * 测试方法
-	 *
-	 * @param args
-	 * @throws Exception
-	 */
-	public static void main(String[] args) throws Exception {
-//		KaiDianBaoHandler handler = new KaiDianBaoHandler();
-//		String field46 = "50493034343038303856302E302E352E303034303230323035313630303030333230325732363235393530303030303035";
-//		field46 = "3038303856302E302E352E303034303230323035313630303030333230325732363235393530303030303035";
-//		System.out.println(handler.parseField46(field46));
-//		System.out.println(handler.mapFromF46(field46));
-//		System.out.println(handler.buildField46(handler.mapFromF46(field46), true));
-//
-//		String field48 = "C10743383032303030C20C323430393132303031323131";
-//		System.out.println(handler.parseField48(field48));
-//		System.out.println(handler.mapFromF48(field48));
-//		System.out.println(handler.buildField48(handler.mapFromF48(field48)));
-//
-//		String field62 = "FF02213436307C30387C393530397C323233363237383437";
-//		System.out.println(handler.parseField62(field62));
-//		System.out.println(handler.mapFromF62(field62));
-//		System.out.println(handler.buildField62(handler.mapFromF62(field62)));
-	}
 }

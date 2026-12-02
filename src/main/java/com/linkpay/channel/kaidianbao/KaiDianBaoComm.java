@@ -1,4 +1,4 @@
-package com.linkpay.channel.channel.kaidianbao;
+package com.linkpay.channel.kaidianbao;
 
 import org.jpos.iso.ISOMsg;
 import org.jpos.iso.ISOUtil;
@@ -7,8 +7,6 @@ import org.jpos.transaction.Context;
 import com.linkpay.bank.bean.BankChannelBean;
 import com.linkpay.channel.abs.AbstractComm;
 import com.linkpay.channel.inter.Handler;
-
-import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 开店宝的通讯类
@@ -24,16 +22,6 @@ public class KaiDianBaoComm extends AbstractComm {
 		return new KaiDianBaoHandler();
 	}
 
-	@Override
-	public boolean chkIfSignIn(JSONObject sign) {
-        return sign.containsKey("tpk") && sign.containsKey("tak");
-    }
-
-	@Override
-	public boolean chkIfDownKey(JSONObject down) {
-		return false;
-	}
-
 	/**
 	 * 发送交易报文给渠道
 	 *
@@ -47,7 +35,6 @@ public class KaiDianBaoComm extends AbstractComm {
 	 * @throws Exception
 	 */
 	@SuppressWarnings("unchecked")
-	@Override
 	public ISOMsg receiveBySend(Context context, ISOMsg request, BankChannelBean channel, String headField2) throws Exception {
 		KaiDianBaoHandler kaiDianBaoHandler = (KaiDianBaoHandler) handler;
 		request.setPackager(bodyPackager);

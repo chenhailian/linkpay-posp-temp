@@ -1,4 +1,4 @@
-package com.linkpay.channel.channel.kaidianbao.abs;
+package com.linkpay.channel.kaidianbao.abs;
 
 import java.text.SimpleDateFormat;
 
@@ -6,7 +6,7 @@ import org.jpos.iso.ISOMsg;
 import org.jpos.iso.ISOUtil;
 
 import com.linkpay.channel.abs.AbstractRedirect;
-import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
+import com.linkpay.channel.kaidianbao.KaiDianBaoHandler;
 import com.linkpay.channel.inter.Handler;
 import com.linkpay.framework.crypto.Des;
 import com.linkpay.gateway.channel.ChannelConnector;

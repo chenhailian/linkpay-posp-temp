@@ -14,7 +14,7 @@ import org.jpos.transaction.Context;
 import com.linkpay.bank.bean.BankChannelBean;
 import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.service.BankMerchService;
-import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
+import com.linkpay.channel.kaidianbao.KaiDianBaoHandler;
 import com.linkpay.context.TxnContext;
 import com.linkpay.framework.crypto.Des;
 import com.linkpay.gateway.channel.ChannelKeyManager;

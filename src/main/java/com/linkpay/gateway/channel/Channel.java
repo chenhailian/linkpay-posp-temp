@@ -1,5 +1,6 @@
 package com.linkpay.gateway.channel;
 
+import com.linkpay.channel.inter.ChannelRedirect;
 import com.linkpay.type.TxnType;
 
 /**
@@ -17,7 +18,10 @@ import com.linkpay.type.TxnType;
  * <li>{@link #supports(TxnType)}：支持哪些交易类型。</li>
  * </ul>
  *
- * <p>协议相关组件（连接器、密钥、字段映射）通过对应的 getter 暴露，便于组装。</p>
+ * <p>
+ * 协议相关组件（连接器、密钥管理）通过对应的 getter 暴露，作为渠道的能力组件统一承载；
+ * 单笔交易的转发执行器通过 {@link #redirect(TxnType)} 产出。
+ * </p>
  *
  * @project linkpay-posp
  * @author CHAN
@@ -66,4 +70,12 @@ public interface Channel {
 	 * @return 密钥管理器
 	 */
 	ChannelKeyManager keyManager();
+
+	/**
+	 * 产出该渠道某交易类型的转发执行器。
+	 *
+	 * @param txnType 交易类型
+	 * @return 转发执行器，不支持该交易类型返回 null
+	 */
+	ChannelRedirect redirect(TxnType txnType);
 }

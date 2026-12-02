@@ -10,7 +10,7 @@ import com.linkpay.gateway.message.Message;
  *
  * <p>
  * 将原本耦合在 {@code AbstractComm} 中的「通讯」职责剥离为独立可插拔组件，
- * 负责与渠道建立连接、发送报文、接收响应，不涉及密钥与字段映射。
+ * 负责发送报文、接收响应，不涉及密钥与字段映射。
  * </p>
  *
  * <p>
@@ -18,24 +18,15 @@ import com.linkpay.gateway.message.Message;
  * HTTP/JSON 渠道用 HTTP 客户端收发并包装，均实现同一接口。
  * </p>
  *
+ * <p>
+ * 连接的生命周期（建连/关闭）由 jpos Q2 统一托管，故本接口不额外暴露
+ * {@code connect}/{@code close}；渠道标识（appCode）由 {@link Channel} 承载。
+ * </p>
+ *
  * @project linkpay-posp
  * @author CHAN
  */
 public interface ChannelConnector {
-
-	/**
-	 * 获取该连接器所服务的渠道标识（AppCode）。
-	 *
-	 * @return 渠道 AppCode
-	 */
-	String appCode();
-
-	/**
-	 * 建立与渠道的连接（或完成握手准备）。
-	 *
-	 * @throws Exception 连接失败
-	 */
-	void connect() throws Exception;
 
 	/**
 	 * 发送报文并接收同步响应。
@@ -48,9 +39,4 @@ public interface ChannelConnector {
 	 * @throws Exception 通讯失败
 	 */
 	Message send(Context context, Message request, BankChannelBean channel, String key) throws Exception;
-
-	/**
-	 * 关闭连接、释放资源。
-	 */
-	void close();
 }

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.linkpay.bank.bean.BankOrderBean;
+import com.linkpay.gateway.message.Message;
 import org.jpos.iso.ISOMsg;
 import org.jpos.iso.ISOSource;
 import org.jpos.iso.ISOUtil;
@@ -19,8 +20,9 @@ import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.bank.service.BankChannelService;
 import com.linkpay.bank.service.BankMerchService;
 import com.linkpay.bank.service.BankTransService;
-import com.linkpay.channel.channel.ChannelFactory;
 import com.linkpay.channel.inter.ChannelRedirect;
+import com.linkpay.gateway.channel.Channel;
+import com.linkpay.gateway.channel.ChannelRegistry;
 import com.linkpay.channel.response.QrcodeEntity;
 import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
@@ -118,7 +120,8 @@ public class QrcodeActor extends AbstractActor {
 			txn.request(request);
 
 			/** 存储基础的数据 **/
-			ChannelRedirect inter = ChannelFactory.query(channel, type);
+			Channel c = ChannelRegistry.get(channel.getAppCode());
+			ChannelRedirect inter = c == null ? null : c.redirect(type.getTxnType());
 			txn.posMsgType(type);
 			txn.refno(refno);
 			txn.trans(trans);
@@ -127,7 +130,7 @@ public class QrcodeActor extends AbstractActor {
 			txn.platformTerm(term);
 
 			/** 将请求发送给通道方，并接收其数据返回 **/
-			ISOMsg response = inter.execute(context);
+			Message response = inter.execute(context);
 			QrcodeEntity entity = (QrcodeEntity) inter.parseResponse(response);
 			if (entity.getStatus() == 1 && !StrUtil.isEmpty(entity.getPayUrl())) {
 				request.setResponseMTI();

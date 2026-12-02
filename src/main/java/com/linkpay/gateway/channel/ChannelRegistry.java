@@ -3,20 +3,22 @@ package com.linkpay.gateway.channel;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.linkpay.gateway.channel.impl.kaidianbao.KaiDianBaoChannel;
+import com.linkpay.gateway.channel.impl.liaoyuan.LiaoYuanChannel;
 import com.linkpay.type.TxnType;
 
 /**
  * 渠道 SPI 注册中心。
  *
  * <p>
- * 面向 {@link Channel} 接口的注册与查询，作为阶段二引入的 SPI 落地基础。
+ * 面向 {@link Channel} 接口的注册与查询，是渠道能力的单一事实来源。
  * 新增渠道实现 {@link Channel} 后调用 {@link #register(Channel)} 即可接入，
  * 无需改动路由分发逻辑。
  * </p>
  *
  * <p>
- * 当前阶段仅搭好抽象与注册能力，存量的 {@code ChannelFactory} 分发逻辑暂不迁移，
- * 待每个渠道真正完成三组件拆分后再整体切换到本 SPI（增量演进）。
+ * 当前阶段通过静态初始化加载内置渠道（开店宝）；后续可替换为 {@code ServiceLoader}
+ * 自动发现，实现更彻底地与具体渠道解耦。
  * </p>
  *
  * @project linkpay-posp
@@ -26,6 +28,12 @@ public final class ChannelRegistry {
 
 	/** AppCode → 渠道实现 */
 	private static final Map<String, Channel> CHANNELS = new HashMap<String, Channel>();
+
+	static {
+		// 内置渠道装载（后续可替换为 ServiceLoader 自动发现）
+		new KaiDianBaoChannel();
+		new LiaoYuanChannel();
+	}
 
 	private ChannelRegistry() {
 	}

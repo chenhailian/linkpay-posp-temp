@@ -80,7 +80,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * 发送之前，判断是否需要进行主密钥下载和签到
 	 */
 	@Override
-	public ISOMsg execute(Context context) throws Exception {
+	public Message execute(Context context) throws Exception {
 
 		TxnContext txn = TxnContext.of(context);
 		Type type = txn.posMsgType();
@@ -102,21 +102,14 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 		JSONObject remark = initialMerchRemark(context, channel, merch, trans, type, refno);
 		KeyState sign = getTermWorkKey(context, remark, merch, type, refno);
 
-		/** 判断是否使用HTTP协议 **/
-		if (isHttpProtocol()) {
-			// HTTP协议：调用executeHttpTransaction，然后将ResponseEntity转换为8583格式
-			ResponseEntity responseEntity = executeHttpTransaction(context);
-			return convertResponseEntityToISOMsg(responseEntity, type, trans, merch);
-		} else {
-			// 8583协议：原有逻辑
-			return execute8583Transaction(context, type, refno, trans, channel, merch, term, sign);
-		}
+		/** 发送 8583 交易报文并接收响应 **/
+		return execute8583Transaction(context, type, refno, trans, channel, merch, term, sign);
 	}
 
 	/**
 	 * 执行8583协议交易（原有逻辑）
 	 */
-	protected ISOMsg execute8583Transaction(Context context, Type type, String refno,
+	protected Message execute8583Transaction(Context context, Type type, String refno,
 			BankTransBean trans, BankChannelBean channel, BankMerchBean merch,
 			TermInfoBean term, KeyState sign) throws Exception {
 
@@ -131,7 +124,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 		}
 
 		/** 发送报文给渠道方，并接收数据返回 **/
-		ISOMsg response = sendRequest(context, request, channel, refno);
+		Message response = sendRequest(context, request, channel, refno);
 		if (response == null) {
 			return null;
 		}
@@ -141,7 +134,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 
 		/** 验证渠道返回的MAC是否正确 **/
 		if (response.hasField(64)) {
-			macValid(new Iso8583Message(response), sign);
+			macValid(response, sign);
 		}
 		return response;
 	}
@@ -149,63 +142,18 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	/**
 	 * 通过渠道通讯连接器发送 8583 报文并同步接收响应。
 	 *
-	 * <p>
-	 * 将 {@code ISOMsg} 包装为协议中立的 {@link Message} 后交给连接器发送，
-	 * 再把响应还原为 {@code ISOMsg}。这是切流后交易报文收发的统一出口。
-	 * </p>
+	 * <p>将 {@code ISOMsg} 包装为协议中立的 {@link Message} 后交给连接器发送，
+	 * 响应直接以 {@link Message} 返回，不再还原为 {@code ISOMsg}（协议中立贯穿到底）。</p>
 	 *
 	 * @param context 交易上下文
 	 * @param request 8583 请求报文
 	 * @param channel 渠道信息
 	 * @param refno 平台参考号（作为报文头第 2 域）
-	 * @return 8583 响应报文，超时返回 null
+	 * @return 协议中立响应报文，超时返回 null
 	 * @throws Exception 通讯失败
 	 */
-	protected ISOMsg sendRequest(Context context, ISOMsg request, BankChannelBean channel, String refno) throws Exception {
-		Message respMsg = connector.send(context, new Iso8583Message(request), channel, refno);
-		if (respMsg == null) {
-			return null;
-		}
-		if (!(respMsg instanceof Iso8583Message)) {
-			throw new IllegalArgumentException("期望 Iso8583Message，实际为 " + respMsg.getClass().getName());
-		}
-		return ((Iso8583Message) respMsg).unwrap();
-	}
-
-	/**
-	 * 判断是否使用HTTP协议
-	 * 子类可以重写此方法来指定协议类型
-	 *
-	 * @return true表示使用HTTP协议，false表示使用8583协议
-	 */
-	protected boolean isHttpProtocol() {
-		return false;
-	}
-
-	/**
-	 * 执行HTTP协议交易
-	 * HTTP渠道需要重写此方法实现具体的HTTP交易逻辑
-	 *
-	 * @param context 上下文
-	 * @return 响应实体
-	 * @throws Exception
-	 */
-	protected ResponseEntity executeHttpTransaction(Context context) throws Exception {
-		throw new UnsupportedOperationException("HTTP protocol not supported in this channel");
-	}
-
-	/**
-	 * 将ResponseEntity转换为ISOMsg格式
-	 * 用于HTTP协议响应转换为8583格式，返回给POS终端
-	 *
-	 * @param entity 响应实体
-	 * @param type 交易类型
-	 * @param trans 交易信息
-	 * @return 8583格式的响应报文
-	 * @throws Exception
-	 */
-	protected ISOMsg convertResponseEntityToISOMsg(ResponseEntity entity, Type type, BankTransBean trans, BankMerchBean merch) throws Exception {
-		throw new UnsupportedOperationException("Response conversion not implemented");
+	protected Message sendRequest(Context context, ISOMsg request, BankChannelBean channel, String refno) throws Exception {
+		return connector.send(context, new Iso8583Message(request), channel, refno);
 	}
 
 	/**
@@ -222,7 +170,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 *
 	 * @return
 	 */
-	protected ISOMsg buildEmptyQrcode(ISOMsg request, String refno) throws Exception {
+	protected Message buildEmptyQrcode(ISOMsg request, String refno) throws Exception {
 		return null;
 	}
 
@@ -362,10 +310,10 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @param type
 	 * @throws SQLException
 	 */
-	private void updateChannelRefno(ISOMsg response, BankTransBean trans, Type type) throws SQLException {
+	private void updateChannelRefno(Message response, BankTransBean trans, Type type) throws SQLException {
 		if (type.isSale()) {
 			if (trans != null && response.hasField(37)) {
-				String channelRefno = response.getString(37);
+				String channelRefno = response.getField(37);
 				channelRefno = new String(ISOUtil.hex2byte(channelRefno));
 				transService.updateChannelRefno(trans.getId(), channelRefno);
 			}
@@ -379,17 +327,17 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @param response
 	 * @throws Exception
 	 */
-	public void buildResponseEntity(ResponseEntity entity, ISOMsg response) throws Exception {
+	public void buildResponseEntity(ResponseEntity entity, Message response) throws Exception {
 		if (response == null) {
 			entity.setRespCode("98");
 			entity.setMessage(I18nUtil.getMessage("response.timeout"));
 		} else {
-			entity.setRespCode(response.getString(39));
+			entity.setRespCode(response.getField(39));
 			if ("00".equals(entity.getRespCode())) {
 				entity.setMessage(I18nUtil.getMessage("response.success"));
 			} else {
 				if (response.hasField(56)) {
-					String field56 = response.getString(56);
+					String field56 = response.getField(56);
 					String message = new String(ISOUtil.hex2byte(field56), StandardCharsets.UTF_8);
 					entity.setMessage(message);
 				} else {

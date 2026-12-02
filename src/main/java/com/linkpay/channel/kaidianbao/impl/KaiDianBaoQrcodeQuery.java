@@ -1,4 +1,4 @@
-package com.linkpay.channel.channel.kaidianbao.impl;
+package com.linkpay.channel.kaidianbao.impl;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -11,8 +11,8 @@ import org.jpos.transaction.Context;
 import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;
-import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
-import com.linkpay.channel.channel.kaidianbao.abs.AbstractKaiDianBao;
+import com.linkpay.channel.kaidianbao.KaiDianBaoHandler;
+import com.linkpay.channel.kaidianbao.abs.AbstractKaiDianBao;
 import com.linkpay.channel.response.QrcodeEntity;
 import com.linkpay.context.TxnContext;
 import com.linkpay.gateway.key.KeyState;
@@ -55,7 +55,7 @@ public class KaiDianBaoQrcodeQuery extends AbstractKaiDianBao {
 	}
 
 	@Override
-	public ResponseEntity parseResponse(ISOMsg response) throws Exception {
+	public ResponseEntity parseResponse(Message response) throws Exception {
 		QrcodeEntity entity = new QrcodeEntity();
 		buildResponseEntity(entity, response);
 		if ("00".equals(entity.getRespCode()) || "D8".equals(entity.getRespCode())) {
@@ -69,11 +69,11 @@ public class KaiDianBaoQrcodeQuery extends AbstractKaiDianBao {
 			}
 
 			/**  设置清算日期  **/
-			entity.setSettleDate(response.getString(15));
+			entity.setSettleDate(response.getField(15));
 			/**  设置授权号  **/
-			entity.setAuthno(response.getString(38));
+			entity.setAuthno(response.getField(38));
 			/**  设置参考号  **/
-			String field37 = response.getString(37);
+			String field37 = response.getField(37);
 			entity.setRefno(new String(ISOUtil.hex2byte(field37)));
 			/**  设置订单号  **/
 			entity.setOrderno(null);

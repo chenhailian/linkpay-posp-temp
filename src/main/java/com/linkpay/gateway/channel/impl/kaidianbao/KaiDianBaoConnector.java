@@ -3,7 +3,7 @@ package com.linkpay.gateway.channel.impl.kaidianbao;
 import org.jpos.transaction.Context;
 
 import com.linkpay.bank.bean.BankChannelBean;
-import com.linkpay.channel.channel.kaidianbao.KaiDianBaoComm;
+import com.linkpay.channel.kaidianbao.KaiDianBaoComm;
 import com.linkpay.gateway.channel.ChannelConnector;
 import com.linkpay.gateway.message.Iso8583Message;
 import com.linkpay.gateway.message.Message;
@@ -35,16 +35,6 @@ public class KaiDianBaoConnector implements ChannelConnector {
 	}
 
 	@Override
-	public String appCode() {
-		return "KDB";
-	}
-
-	@Override
-	public void connect() throws Exception {
-		// 开店宝使用 jpos Q2 管理连接，无需在此显式建连
-	}
-
-	@Override
 	public Message send(Context context, Message request, BankChannelBean channel, String key) throws Exception {
 		org.jpos.iso.ISOMsg isoReq = toIsoMsg(request);
 		org.jpos.iso.ISOMsg isoResp = comm.receiveBySend(context, isoReq, channel, key);
@@ -52,11 +42,6 @@ public class KaiDianBaoConnector implements ChannelConnector {
 			return null;
 		}
 		return new Iso8583Message(isoResp);
-	}
-
-	@Override
-	public void close() {
-		// 连接由 jpos Q2 统一管理生命周期
 	}
 
 	/**

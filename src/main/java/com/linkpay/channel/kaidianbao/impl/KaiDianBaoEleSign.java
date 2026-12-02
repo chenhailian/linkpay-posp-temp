@@ -1,4 +1,4 @@
-package com.linkpay.channel.channel.kaidianbao.impl;
+package com.linkpay.channel.kaidianbao.impl;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -9,8 +9,8 @@ import org.jpos.transaction.Context;
 import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;
-import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
-import com.linkpay.channel.channel.kaidianbao.abs.AbstractKaiDianBao;
+import com.linkpay.channel.kaidianbao.KaiDianBaoHandler;
+import com.linkpay.channel.kaidianbao.abs.AbstractKaiDianBao;
 import com.linkpay.channel.response.EleSignEntity;
 import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.StrUtil;
@@ -70,7 +70,7 @@ public class KaiDianBaoEleSign extends AbstractKaiDianBao {
 	}
 
 	@Override
-	public ResponseEntity parseResponse(ISOMsg response) throws Exception {
+	public ResponseEntity parseResponse(Message response) throws Exception {
 		EleSignEntity entity = new EleSignEntity();
 		buildResponseEntity(entity, response);
 		if("00".equals(entity.getRespCode())){

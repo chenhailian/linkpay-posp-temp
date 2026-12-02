@@ -1,4 +1,4 @@
-package com.linkpay.channel.channel.kaidianbao.impl;
+package com.linkpay.channel.kaidianbao.impl;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -10,8 +10,8 @@ import org.jpos.transaction.Context;
 import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;
-import com.linkpay.channel.channel.kaidianbao.KaiDianBaoHandler;
-import com.linkpay.channel.channel.kaidianbao.abs.AbstractKaiDianBao;
+import com.linkpay.channel.kaidianbao.KaiDianBaoHandler;
+import com.linkpay.channel.kaidianbao.abs.AbstractKaiDianBao;
 import com.linkpay.channel.response.SaleResponseEntity;
 import com.linkpay.context.TxnContext;
 import com.linkpay.framework.crypto.Des;
@@ -108,16 +108,16 @@ public class KaiDianBaoSale extends AbstractKaiDianBao {
 	}
 
 	@Override
-	public ResponseEntity parseResponse(ISOMsg response) throws Exception {
+	public ResponseEntity parseResponse(Message response) throws Exception {
 		SaleResponseEntity entity = new SaleResponseEntity();
 		buildResponseEntity(entity, response);
 		if ("00".equals(entity.getRespCode())) {
 			/**  设置清算日期  **/
-			entity.setSettleDate(response.getString(15));
+			entity.setSettleDate(response.getField(15));
 			/**  设置授权号  **/
-			entity.setAuthNo(response.getString(38));
+			entity.setAuthNo(response.getField(38));
 			/**  设置参考号  **/
-			String field37 = response.getString(37);
+			String field37 = response.getField(37);
 			entity.setRefNo(new String(ISOUtil.hex2byte(field37)));
 			/**  设置订单号  **/
 			entity.setOrderNo(null);
