@@ -14,8 +14,7 @@ package com.linkpay.type;
  * <li>{@code code}：业务处理代码（如 {@code 0200000000}），与 {@link Type#getCode()} 保持一致，
  *     该值被 {@code txnmgr.xml} 的 TypeSelector 用做路由 group 的 key，<b>不可随意变更</b>；</li>
  * <li>{@code i18nKey}：交易类型中文/英文说明在 i18n 资源文件中的 key；</li>
- * <li>语义标志（payment / qrcode / void / refund / reversal / query ...）；</li>
- * <li>{@code requiredFields}：该交易必填的域集合。</li>
+ * <li>语义标志（payment / qrcode / void / refund / reversal / query ...）。</li>
  * </ul>
  * </p>
  *
@@ -30,71 +29,55 @@ package com.linkpay.type;
 public enum TxnType {
 
 	/** 刷卡消费 */
-	SALE("0200000000", "txn.type.sale", true, false, false, false, false, false,
-			new int[] { 0, 3, 4, 11, 22, 25, 41, 42, 46, 49, 60, 64 }),
+	SALE("0200000000", "txn.type.sale", true, false, false, false, false, false),
 
 	/** 聚合支付消费（扫码/条码） */
-	QRCODE_PAY("0200690000", "txn.type.qrcode.sale", true, true, false, false, false, false,
-			new int[] { 0, 3, 4, 11, 22, 25, 41, 42, 49, 51, 60, 62, 64 }),
+	QRCODE_PAY("0200690000", "txn.type.qrcode.sale", true, true, false, false, false, false),
 
 	/** 聚合支付查询 */
-	QRCODE_QUERY("0200700000", "txn.type.qrcode.query", true, true, false, false, false, true,
-			new int[] { 0, 3, 11, 41, 42, 51, 60, 61, 64 }),
+	QRCODE_QUERY("0200700000", "txn.type.qrcode.query", true, true, false, false, false, true),
 
 	/** 消费撤销 */
-	VOID("0200200000", "txn.type.void", true, false, true, false, false, false,
-			new int[] { 0, 3, 4, 11, 22, 25, 37, 41, 42, 49, 60, 61, 62, 64 }),
+	VOID("0200200000", "txn.type.void", true, false, true, false, false, false),
 
 	/** 退货 */
-	REFUND("0220200000", "txn.type.refund", true, false, false, true, false, false,
-			new int[] { 0, 3, 4, 11, 22, 25, 37, 41, 42, 49, 60, 61, 62, 64 }),
+	REFUND("0220200000", "txn.type.refund", true, false, false, true, false, false),
 
 	/** 消费冲正 */
-	SALE_REVERSAL("0400000000", "txn.type.sale.reversal", true, false, false, false, true, false,
-			new int[] { 0, 3, 4, 11, 22, 25, 39, 41, 42, 49, 60, 64 }),
+	SALE_REVERSAL("0400000000", "txn.type.sale.reversal", true, false, false, false, true, false),
 
 	/** 撤销冲正 */
-	VOID_REVERSAL("0400200000", "txn.type.void.reversal", true, false, false, false, true, false,
-			new int[] { 0, 3, 4, 11, 22, 25, 37, 39, 41, 42, 49, 60, 61, 64 }),
+	VOID_REVERSAL("0400200000", "txn.type.void.reversal", true, false, false, false, true, false),
 
 	/** 签到 */
-	SIGN_IN("0800004", "txn.type.sign.in", false, false, false, false, false, false,
-			new int[] { 0, 11, 41, 42, 46, 51, 60, 63 }),
+	SIGN_IN("0800004", "txn.type.sign.in", false, false, false, false, false, false),
 
 	/** 签退 */
-	SIGN_OUT("0820002", "txn.type.sign.out", false, false, false, false, false, false,
-			new int[] { 0, 11, 41, 42, 60 }),
+	SIGN_OUT("0820002", "txn.type.sign.out", false, false, false, false, false, false),
 
 	/** 线路检测 */
-	LINE_CHECK("0820301", "txn.type.line.check", false, false, false, false, false, false,
-			new int[] { 0, 11, 41, 42, 60 }),
+	LINE_CHECK("0820301", "txn.type.line.check", false, false, false, false, false, false),
 
 	/** 主密钥下载 */
-	KEY_DOWN("0800410", "txn.type.master.key.download", false, false, false, false, false, false,
-			new int[] { 0, 41, 42, 51, 60, 62 }),
+	KEY_DOWN("0800410", "txn.type.master.key.download", false, false, false, false, false, false),
 
 	/** 交易地址查询 */
-	ADDRESS("0800510", "txn.type.address.query", false, false, false, false, false, false,
-			new int[] { 0, 51, 60 }),
+	ADDRESS("0800510", "txn.type.address.query", false, false, false, false, false, false),
 
 	/** 电子小票 */
-	ELE_TICKET("0900", "txn.type.receipt", false, false, false, false, false, false,
-			new int[] { 0, 37, 41, 51, 61 }),
+	ELE_TICKET("0900", "txn.type.receipt", false, false, false, false, false, false),
 
 	/** 电子签名上送 */
-	ELE_SIGN("0920", "txn.type.signature.upload", false, false, false, false, false, false,
-			new int[] { 0, 2, 4, 11, 15, 37, 41, 42, 51, 55, 60, 62, 64 }),
+	ELE_SIGN("0920", "txn.type.signature.upload", false, false, false, false, false, false),
 
 	/** 获取支付二维码 */
-	QRCODE_GET("0940", "txn.type.qrcode.get", false, false, false, false, false, false,
-			new int[] { 0, 37, 63 }),
+	QRCODE_GET("0940", "txn.type.qrcode.get", false, false, false, false, false, false),
 
 	/** 商户管理 */
-	MERCH_MNG("1900", "txn.type.merchant.manage", false, false, false, false, false, false,
-			new int[] { 0, 41, 42, 51, 64 }),
+	MERCH_MNG("1900", "txn.type.merchant.manage", false, false, false, false, false, false),
 
 	/** 未知交易类型 */
-	UNKNOWN("0000000", "txn.type.unknown", false, false, false, false, false, false, new int[] {});
+	UNKNOWN("0000000", "txn.type.unknown", false, false, false, false, false, false);
 
 	/** 业务处理代码，与 txnmgr.xml 的 TypeSelector 路由 group 键一致 */
 	private final String code;
@@ -112,11 +95,9 @@ public enum TxnType {
 	private final boolean reversal;
 	/** 是否为查询交易 */
 	private final boolean query;
-	/** 该交易必填的域集合 */
-	private final int[] requiredFields;
 
 	TxnType(String code, String i18nKey, boolean payment, boolean qrcode, boolean cnl, boolean refund,
-			boolean reversal, boolean query, int[] requiredFields) {
+			boolean reversal, boolean query) {
 		this.code = code;
 		this.i18nKey = i18nKey;
 		this.payment = payment;
@@ -125,7 +106,6 @@ public enum TxnType {
 		this.refund = refund;
 		this.reversal = reversal;
 		this.query = query;
-		this.requiredFields = requiredFields;
 	}
 
 	public String getCode() {
@@ -194,10 +174,6 @@ public enum TxnType {
 	/** 判断是否为电子小票或电子签名 */
 	public boolean isEleSignOrTicket() {
 		return this == ELE_TICKET || this == ELE_SIGN;
-	}
-
-	public int[] getRequiredFields() {
-		return requiredFields;
 	}
 
 }

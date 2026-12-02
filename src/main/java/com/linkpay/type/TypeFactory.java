@@ -32,7 +32,6 @@ public class TypeFactory {
 		Type type = new Type();
 		type.setTxnType(txnType);
 		type.setName(I18nUtil.getMessage(match.getEffectiveI18nKey()));
-		type.setField(txnType.getRequiredFields());
 		return type;
 	}
 

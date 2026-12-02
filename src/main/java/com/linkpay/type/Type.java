@@ -1,13 +1,11 @@
 package com.linkpay.type;
 
-import com.linkpay.actor.valid.FieldActor;
-
 /**
  * POS的交易类型（值对象快照）
  *
  * <p>
- * 本类作为交易类型的值对象，承载业务处理代码（code）、类型说明（name）与必填域（field），
- * 供 jpos 的 TypeSelector 路由及各 Actor 使用。
+ * 本类作为交易类型的值对象，承载业务处理代码（code）与类型说明（name），
+ * 供 jpos 的 TypeSelector 路由及各 Actor 使用。必填域校验规则已独立到 {@link TxnFieldSpec}。
  * </p>
  *
  * <p>
@@ -30,13 +28,6 @@ public class Type {
 	 */
 	private String name;
 	/**
-	 * 必须的字段<br/>
-	 * 后续会验证<br/>
-	 *
-	 * @see FieldActor#prepare(long, java.io.Serializable)
-	 */
-	private int[] field;
-	/**
 	 * 对应的交易类型枚举，承载语义判断
 	 */
 	private TxnType txnType;
@@ -51,11 +42,10 @@ public class Type {
 	/**
 	 * 构造方法
 	 */
-	public Type(String code, String name, int[] field) {
+	public Type(String code, String name) {
 		super();
 		this.code = code;
 		this.name = name;
-		this.field = field;
 	}
 
 	public String getCode() {
@@ -72,14 +62,6 @@ public class Type {
 
 	public void setName(String name) {
 		this.name = name;
-	}
-
-	public int[] getField() {
-		return field;
-	}
-
-	public void setField(int[] field) {
-		this.field = field;
 	}
 
 	/**

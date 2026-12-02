@@ -12,6 +12,7 @@ import com.linkpay.actor.AbstractActor;
 import com.linkpay.context.TxnContext;
 import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.type.Type;
+import com.linkpay.type.TxnFieldSpec;
 
 /**
  * 字段完整性检查
@@ -32,7 +33,7 @@ public class FieldActor extends AbstractActor {
 
 			/** 进行字段校验 **/
 			logger.info("Checking Field");
-			int[] field = type.getField();
+			int[] field = TxnFieldSpec.requiredFields(type.getTxnType());
 			logger.debug("Mandatory Field " + Arrays.toString(field));
 			List<Integer> lack = new ArrayList<Integer>();
 			for (int index : field) {
