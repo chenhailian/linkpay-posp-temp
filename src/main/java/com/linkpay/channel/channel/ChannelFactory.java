@@ -1,5 +1,8 @@
 package com.linkpay.channel.channel;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.linkpay.bank.bean.BankChannelBean;
 import com.linkpay.channel.channel.kaidianbao.impl.KaiDianBaoSale;
 import com.linkpay.channel.channel.kaidianbao.impl.KaiDianBaoEleSign;
@@ -7,9 +10,16 @@ import com.linkpay.channel.channel.kaidianbao.impl.KaiDianBaoQrcodePay;
 import com.linkpay.channel.channel.kaidianbao.impl.KaiDianBaoQrcodeQuery;
 import com.linkpay.channel.inter.ChannelRedirect;
 import com.linkpay.type.Type;
+import com.linkpay.type.TxnType;
 
 /**
- * 渠道路由的工厂类
+ * 渠道路由工厂（注册表雏形）
+ *
+ * <p>
+ * 将原本硬编码的 if/else 分支替换为「渠道AppCode → 渠道交易映射表」的注册表结构：
+ * 新增渠道只需 {@link #registerChannel} 注册一张交易映射表，无需改动分发逻辑，
+ * 为后续接入 HTTP/JSON 等多协议渠道奠定开闭原则基础。
+ * </p>
  *
  * @project linkpay-posp
  * @author CHAN
@@ -18,106 +28,93 @@ import com.linkpay.type.Type;
 public class ChannelFactory {
 
 	/**
-	 * 查询所走的渠道
-	 *
-	 * @param channel
-	 * @param type
-	 * @return
-	 * @throws Exception
+	 * 渠道交易实现类的工厂式构造器
 	 */
-	public static ChannelRedirect query(BankChannelBean channel, Type type) throws Exception {
-		String appCode = channel.getAppCode();
-		if ("KDB".equals(appCode)) {
-			return queryByKaiDianBao(type);
-		}
-//		else if ("LY".equals(appCode)) {
-//			return queryByLiaoYuan(bizCode);
-//		}
-//		else if ("CJ".equals(appCode)) {
-//			return queryByChangJie(bizCode);
-//		} else if ("SXYL".equals(appCode)) {
-//			return queryBySxyl(bizCode);
-//		}
-        return null;
-    }
-
-	/**
-	 * 查询开店宝的接口
-	 *
-	 * @param type
-	 * @return
-	 * @throws Exception
-	 */
-	private static ChannelRedirect queryByKaiDianBao(Type type) throws Exception {
-		if (type.isSale()) {// 消费
-			return new KaiDianBaoSale();
-		} else if (type.isQrcode()) {// 聚合支付消费
-			return new KaiDianBaoQrcodePay();
-		} else if (type.isQuery()) {// 聚合支付查询
-			return new KaiDianBaoQrcodeQuery();
-		} else if (type.isEleSignOrTicket()) {// 电子签名上送
-			return new KaiDianBaoEleSign();
-		} else {
-			return null;
-		}
+	public interface ChannelRedirectProvider {
+		ChannelRedirect newInstance();
 	}
 
+	/**
+	 * 渠道路由注册表：AppCode → （交易类型 → 实现类构造器）
+	 */
+	private static final Map<String, Map<TxnType, ChannelRedirectProvider>> CHANNEL_REGISTRY = new HashMap<String, Map<TxnType, ChannelRedirectProvider>>();
+
+	static {
+		// 开店宝：使用 8583 协议
+		registerChannel("KDB", buildKaiDianBaoRegistry());
+	}
 
 	/**
-	 * 查询燎原的接口
+	 * 注册一个渠道及其交易映射表。
 	 *
-	 * @param bizCode
-	 * @return
-	 * @throws Exception
+	 * @param appCode 渠道 AppCode（与 BankChannelBean.appCode 对应）
+	 * @param registry 交易类型 → 实现类构造器的映射
 	 */
-//	private static ChannelRedirect queryByLiaoYuan(String bizCode) throws Exception {
-//		if ("0200000000".equals(bizCode)) {// 消费
-//			return new LiaoYuanConsum();
-//		} else if ("0200690000".equals(bizCode)) {// 聚合支付消费
-//			return new LiaoYuanQrcodePay();
-//		} else if ("0200700000".equals(bizCode)) {// 聚合支付查询
-//			return new LiaoYuanQrcodeQuery();
-//		} else if ("0900".equals(bizCode)) {// 电子小票
-//			return new LiaoYuanEleTicket();
-//		} else if ("0920".equals(bizCode)) {// 电子签名上送
-//			return new LiaoYuanEleSign();
-//		} else {
-//			return null;
-//		}
-//	}
+	public static void registerChannel(String appCode, Map<TxnType, ChannelRedirectProvider> registry) {
+		CHANNEL_REGISTRY.put(appCode, registry);
+	}
 
 	/**
-	 * 查询畅捷的接口
+	 * 查询所走的渠道
 	 *
-	 * @param bizCode
-	 * @return
-	 * @throws Exception
+	 * @param channel 渠道信息
+	 * @param type 交易类型
+	 * @return 渠道转发实现，未匹配返回 null
 	 */
-//	private static ChannelRedirect queryByChangJie(String bizCode) throws Exception {
-//		if ("0200000000".equals(bizCode)) {// 消费
-//			return new ChangJieConsum();
-//		} else if ("0200690000".equals(bizCode)) {// 聚合支付消费
-//			return new ChangJieQrcodePay();
-//		} else if ("0200700000".equals(bizCode)) {// 聚合支付查询
-//			return new ChangJieQrcodeQuery();
-//		} else {
-//			return null;
-//		}
-//	}
+	public static ChannelRedirect query(BankChannelBean channel, Type type) {
+		if (channel == null) {
+			return null;
+		}
+		Map<TxnType, ChannelRedirectProvider> channelRegistry = CHANNEL_REGISTRY.get(channel.getAppCode());
+		if (channelRegistry == null) {
+			return null;
+		}
+
+		ChannelRedirectProvider provider = channelRegistry.get(type.getTxnType());
+		if (provider == null) {
+			return null;
+		}
+		return provider.newInstance();
+	}
 
 	/**
-	 * 查询山西易联的接口
+	 * 构建开店宝渠道的交易映射表。
 	 *
-	 * @param bizCode
-	 * @return
-	 * @throws Exception
+	 * @return 交易类型 → 实现类构造器
 	 */
-//	private static ChannelRedirect queryBySxyl(String bizCode) throws Exception {
-//		if ("0200000000".equals(bizCode)) {// 消费
-//			return new YiLianConsum();
-//		} else {
-//			return null;
-//		}
-//	}
+	private static Map<TxnType, ChannelRedirectProvider> buildKaiDianBaoRegistry() {
+		Map<TxnType, ChannelRedirectProvider> registry = new HashMap<TxnType, ChannelRedirectProvider>();
+
+		// 消费
+		registry.put(TxnType.SALE, new ChannelRedirectProvider() {
+			@Override
+			public ChannelRedirect newInstance() {
+				return new KaiDianBaoSale();
+			}
+		});
+		// 聚合支付消费
+		registry.put(TxnType.QRCODE_PAY, new ChannelRedirectProvider() {
+			@Override
+			public ChannelRedirect newInstance() {
+				return new KaiDianBaoQrcodePay();
+			}
+		});
+		// 聚合支付查询
+		registry.put(TxnType.QRCODE_QUERY, new ChannelRedirectProvider() {
+			@Override
+			public ChannelRedirect newInstance() {
+				return new KaiDianBaoQrcodeQuery();
+			}
+		});
+		// 电子签名上送
+		registry.put(TxnType.ELE_SIGN, new ChannelRedirectProvider() {
+			@Override
+			public ChannelRedirect newInstance() {
+				return new KaiDianBaoEleSign();
+			}
+		});
+
+		return registry;
+	}
 
 }

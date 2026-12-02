@@ -3,7 +3,17 @@ package com.linkpay.type;
 import com.linkpay.actor.valid.FieldActor;
 
 /**
- * POS的交易类型
+ * POS的交易类型（值对象快照）
+ *
+ * <p>
+ * 本类作为交易类型的值对象，承载业务处理代码（code）、类型说明（name）与必填域（field），
+ * 供 jpos 的 TypeSelector 路由及各 Actor 使用。
+ * </p>
+ *
+ * <p>
+ * 语义判断（isSale / isQrcode / isVoid ... ）统一委托给 {@link TxnType} 枚举，
+ * 避免重复的 magic code 硬编码。识别逻辑见 {@link TxnTypeMatcher}。
+ * </p>
  *
  * @project linkpay-posp
  * @author CHAN
@@ -26,6 +36,10 @@ public class Type {
 	 * @see FieldActor#prepare(long, java.io.Serializable)
 	 */
 	private int[] field;
+	/**
+	 * 对应的交易类型枚举，承载语义判断
+	 */
+	private TxnType txnType;
 
 	/**
 	 * 构造方法
@@ -69,19 +83,39 @@ public class Type {
 	}
 
 	/**
+	 * 获取对应的交易类型枚举。
+	 *
+	 * <p>若尚未注入则按 code 尝试解析，保障兼容旧的仅传 code 的构造路径。</p>
+	 *
+	 * @return 交易类型枚举，永不返回 null
+	 */
+	public TxnType getTxnType() {
+		if (txnType == null) {
+			txnType = TxnTypeMatcher.resolveByCode(code);
+		}
+		return txnType;
+	}
+
+	/**
+	 * 注入对应的交易类型枚举，并据此回填业务处理代码。
+	 *
+	 * @param txnType 交易类型枚举
+	 */
+	public void setTxnType(TxnType txnType) {
+		this.txnType = txnType;
+		if (txnType != null) {
+			this.code = txnType.getCode();
+		}
+	}
+
+	/**
 	 * 判断是否属于聚合支付交易<br/>
 	 * 包括聚合支付消费和聚合支付查询
 	 *
 	 * @return
 	 */
 	public boolean isQrcode() {
-		if ("0200690000".equals(code)) {
-			return true;
-		}
-		if ("0200700000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isQrcode();
 	}
 
 	/**
@@ -91,16 +125,7 @@ public class Type {
 	 * @return
 	 */
 	public boolean isPayment() {
-		if ("0200690000".equals(code)) {
-			return true;
-		}
-		if ("0200700000".equals(code)) {
-			return true;
-		}
-		if ("0200000000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isPayment();
 	}
 
 	/**
@@ -109,10 +134,7 @@ public class Type {
 	 * @return
 	 */
 	public boolean isQuery() {
-		if ("0200700000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isQuery();
 	}
 
 	/**
@@ -121,27 +143,15 @@ public class Type {
 	 * @return
 	 */
 	public boolean isSale() {
-		if (isCardSale()) {
-			return true;
-		}
-		if (isQrSale()) {
-			return true;
-		}
-		return false;
+		return getTxnType().isSale();
 	}
 
 	public boolean isCardSale() {
-		if ("0200000000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isCardSale();
 	}
 
 	public boolean isQrSale() {
-		if ("0200690000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isQrSale();
 	}
 
 	/**
@@ -151,29 +161,19 @@ public class Type {
 	 * @return
 	 */
 	public boolean isVoid() {
-		if (isCardVoid()) {
-			return true;
-		}
-		return false;
+		return getTxnType().isVoid();
 	}
+
 	public boolean isCardVoid() {
-		if ("0200200000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isCardVoid();
 	}
 
 	public boolean isRefund() {
-		if (isCardRefund()) {
-			return true;
-		}
-		return false;
+		return getTxnType().isRefund();
 	}
+
 	public boolean isCardRefund() {
-		if ("0220200000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isCardRefund();
 	}
 
 	/**
@@ -183,27 +183,15 @@ public class Type {
 	 * @return
 	 */
 	public boolean isReversal() {
-		if (isCardSaleReversal()) {
-			return true;
-		}
-		if (isCardVoidReversal()) {
-			return true;
-		}
-		return false;
+		return getTxnType().isReversal();
 	}
 
 	public boolean isCardSaleReversal() {
-		if ("0400000000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isCardSaleReversal();
 	}
 
 	public boolean isCardVoidReversal() {
-		if ("0400200000".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isCardVoidReversal();
 	}
 
 	/**
@@ -212,13 +200,7 @@ public class Type {
 	 * @return
 	 */
 	public boolean isEleSignOrTicket() {
-		if ("0900".equals(code)) {
-			return true;
-		}
-		if ("0920".equals(code)) {
-			return true;
-		}
-		return false;
+		return getTxnType().isEleSignOrTicket();
 	}
 
 }

@@ -2,7 +2,8 @@ package com.linkpay.channel.pos;
 
 import com.linkpay.type.Type;
 import com.linkpay.type.TypeFactory;
-import com.linkpay.util.ContextUtil;
+import com.linkpay.type.TxnTypeMatch;
+import com.linkpay.type.TxnTypeMatcher;
 import org.jpos.iso.ISOChannel;
 import org.jpos.iso.ISOMsg;
 import org.jpos.iso.packager.GenericPackager;
@@ -11,7 +12,6 @@ import org.jpos.util.LogEvent;
 import com.linkpay.channel.filter.AbstractFilter;
 import com.linkpay.channel.inter.Handler;
 import com.linkpay.framework.util.I18nUtil;
-import com.linkpay.framework.util.StrUtil;
 
 /**
  * POS请求的日志打印
@@ -51,107 +51,8 @@ public class PosFilter extends AbstractFilter {
 
 	@Override
 	protected String typeMemo(ISOMsg msg) {
-		String field0 = msg.getString(0);
-		String field3 = msg.getString(3);
-		String field25 = msg.getString(25);
-
-		/** 初始化60域信息 **/
-		String field60 = msg.getString(60);
-		String field60_1 = "";
-		String field60_3 = "";
-		if (!StrUtil.isEmpty(field60)) {
-			if (field60.length() >= 11) {
-				field60_1 = field60.substring(0, 2);
-				field60_3 = field60.substring(8, 11);
-			} else {
-				if (field60.length() >= 8) {
-					field60_1 = field60.substring(0, 2);
-				}
-			}
-		}
-		if ("0200".equals(field0) || "0210".equals(field0)) {
-			if ("000000".equals(field3)) {// 刷卡消费
-				if ("00".equals(field25) && "22".equals(field60_1)) {
-					return I18nUtil.getMessage("txn.type.sale");
-				}
-			} else if ("690000".equals(field3)) {// 聚合支付消费
-				if ("00".equals(field25) && "26".equals(field60_1)) {
-					return I18nUtil.getMessage("txn.type.qrcode.sale");
-				}
-			} else if ("700000".equals(field3)) {// 聚合支付查询
-				if ("01".equals(field60_1)) {
-					return I18nUtil.getMessage("txn.type.qrcode.query");
-				}
-			} else if ("200000".equals(field3)) {// 聚合支付查询
-				if ("23".equals(field60_1)) {
-					return I18nUtil.getMessage("txn.type.void");
-				}
-			}
-		} else if ("0800".equals(field0) || "0810".equals(field0)) {// 管理类的交易
-			if ("004".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.sign.in");
-
-			} else if ("390".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.blacklist.download");
-
-			} else if ("360".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.mag.param.download");
-
-			} else if ("361".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.mag.param.download.end");
-
-			} else if ("370".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.ic.key.download");
-
-			} else if ("371".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.ic.key.download.end");
-
-			} else if ("380".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.ic.param.download");
-
-			} else if ("381".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.ic.param.download.end");
-
-			} else if ("410".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.master.key.download");
-
-			} else if ("510".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.address.query");
-
-			}
-		} else if ("0820".equals(field0) || "0830".equals(field0)) {// 管理类的交易
-			if ("301".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.line.check");
-
-			} else if ("002".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.sign.out");
-
-			} else if ("362".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.status.upload");
-
-			} else if ("372".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.ic.key.query");
-
-			} else if ("382".equals(field60_3)) {
-				return I18nUtil.getMessage("txn.type.ic.param.query");
-
-			}
-		} else if ("0900".equals(field0) || "0910".equals(field0)) {// 电子小票
-			return I18nUtil.getMessage("txn.type.receipt");
-
-		} else if ("0920".equals(field0) || "0930".equals(field0)) {// 电子签名上送
-			if ("07".equals(field60_1)) {
-				return I18nUtil.getMessage("txn.type.signature.upload");
-
-			}
-		} else if ("0940".equals(field0) || "0950".equals(field0)) {// 获取支付二维码
-			return I18nUtil.getMessage("txn.type.qrcode.get");
-
-		} else if ("1900".equals(field0) || "1910".equals(field0)) {// 其它
-			return I18nUtil.getMessage("txn.type.merchant.manage");
-
-		}
-		return I18nUtil.getMessage("txn.type.unknown");
+		TxnTypeMatch match = TxnTypeMatcher.match(msg);
+		return I18nUtil.getMessage(match.getEffectiveI18nKey());
 	}
 
 	@Override
