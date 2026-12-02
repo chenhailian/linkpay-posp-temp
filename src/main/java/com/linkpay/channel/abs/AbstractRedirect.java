@@ -46,18 +46,6 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 */
 	protected Log logger = getLogger();
 	/**
-	 * 渠道密钥管理组件
-	 */
-	protected ChannelKeyManager keyManager = getChannelKeyManager();
-	/**
-	 * 渠道通讯连接器组件
-	 */
-	protected ChannelConnector connector = getChannelConnector();
-	/**
-	 * 渠道处理的接口
-	 */
-	protected Handler handler = getChannelHandler();
-	/**
 	 * 渠道商户的业务处理层
 	 */
 	protected BankMerchService merchService = new BankMerchService(logger);
@@ -115,7 +103,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 
 		/** 发送交易报文给渠道 **/
 		ISOMsg request = new ISOMsg();
-		request.setPackager(handler.getBodyPackager());
+		request.setPackager(getChannelHandler().getBodyPackager());
 		buildByContext(context, sign, new Iso8583Message(request), merch, term);
 		updateChannelTraceno(sign, request, trans, type);
 
@@ -153,7 +141,7 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @throws Exception 通讯失败
 	 */
 	protected Message sendRequest(Context context, ISOMsg request, BankChannelBean channel, String refno) throws Exception {
-		return connector.send(context, new Iso8583Message(request), channel, refno);
+		return getChannelConnector().send(context, new Iso8583Message(request), channel, refno);
 	}
 
 	/**
@@ -211,14 +199,10 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 	 * @throws Exception
 	 */
 	protected KeyState getTermMasterKey(Context context, JSONObject remark, BankChannelBean channel, BankMerchBean merch, BankTransBean trans, Type type, String refno) throws Exception {
-		KeyState down = keyManager.downKey(context, merch, refno);
+		KeyState down = getChannelKeyManager().downKey(context, merch, refno);
 		KeyStateCodec.encode(remark, down);
-		/** 重置交易流水表中的渠道商户号和渠道终端号 **/
-//		if (type.isSale()) {
-//			if (trans != null) {
-//				transService.updateChannelRoute(trans.getId(), channel.getChannelCode(), channel.getChannelName(), merch.getChannelDeviceid(), merch.getChannelMerchno(), merch.getChannelTermno());
-//			}
-//		}
+		/** 持久化下载密钥时解析出的渠道商户号/终端号/名称 **/
+		merchService.updateMerchInfo(merch.getId(), merch.getChannelMerchno(), merch.getChannelTermno(), merch.getChannelMerchName());
 		merch.setRemark(remark.toJSONString());
 		merchService.updateRemark(merch.getId(), remark);
 		return down;
@@ -242,12 +226,12 @@ public abstract class AbstractRedirect implements ChannelRedirect {
 		boolean hasWorkKey = false;
 		if(remark.containsKey("sign")){
 			sign = KeyStateCodec.decode(remark);
-			if(keyManager.chkIfSignIn(sign)){
+			if(sign != null && sign.hasSignedIn()){
 				hasWorkKey = true;
 			}
 		}
 		if (!remark.containsKey("sign") || !hasWorkKey) {
-			sign = keyManager.signIn(context, merch, refno);
+			sign = getChannelKeyManager().signIn(context, merch, refno);
 			KeyStateCodec.encode(remark, sign);
 			merch.setRemark(remark.toJSONString());
 		}

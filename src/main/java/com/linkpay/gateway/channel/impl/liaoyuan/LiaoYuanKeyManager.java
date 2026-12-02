@@ -61,16 +61,6 @@ public class LiaoYuanKeyManager implements ChannelKeyManager {
 	}
 
 	@Override
-	public boolean chkIfSignIn(KeyState keyState) {
-		return keyState != null && keyState.hasSignedIn();
-	}
-
-	@Override
-	public boolean chkIfDownKey(KeyState keyState) {
-		return keyState != null && keyState.hasDownloaded();
-	}
-
-	@Override
 	public KeyState downKey(Context context, BankMerchBean merch, String refno) throws Exception {
 		BankChannelBean channel = TxnContext.of(context).channelInfo();
 
@@ -113,6 +103,8 @@ public class LiaoYuanKeyManager implements ChannelKeyManager {
 			String merchName = response.getString(43);
 			merchName = new String(ISOUtil.hex2byte(merchName), "GBK");
 			merch.setChannelMerchName(merchName.trim());
+		} else {
+			merch.setChannelMerchName(null);
 		}
 		context.put("merch", merch);
 

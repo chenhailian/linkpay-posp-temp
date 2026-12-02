@@ -38,13 +38,17 @@ public abstract class AbstractLiaoYuan extends AbstractRedirect {
 	 */
 	private final ChannelKeyManager keyManager = new LiaoYuanKeyManager(connector);
 	/**
+	 * 燎原报文处理器（缓存唯一实例，避免重复构造）
+	 */
+	protected final LiaoYuanHandler handler = new LiaoYuanHandler();
+	/**
 	 * 8583 编解码器（用于 MAC 计算时的报文序列化）
 	 */
 	private final Iso8583Codec codec = new Iso8583Codec(handler.getBodyPackager());
 
 	@Override
 	protected Handler getChannelHandler() {
-		return new LiaoYuanHandler();
+		return handler;
 	}
 
 	@Override

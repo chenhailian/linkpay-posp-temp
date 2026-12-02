@@ -49,13 +49,17 @@ public abstract class AbstractKaiDianBao extends AbstractRedirect {
 	 */
 	private final ChannelKeyManager keyManager = new KaiDianBaoKeyManager(connector);
 	/**
+	 * 开店宝报文处理器（缓存唯一实例，避免重复构造）
+	 */
+	protected final KaiDianBaoHandler handler = new KaiDianBaoHandler();
+	/**
 	 * 8583 编解码器（用于 MAC 计算时的报文序列化）
 	 */
 	private final Iso8583Codec codec = new Iso8583Codec(handler.getBodyPackager());
 
 	@Override
 	protected Handler getChannelHandler() {
-		return new KaiDianBaoHandler();
+		return handler;
 	}
 
 	@Override

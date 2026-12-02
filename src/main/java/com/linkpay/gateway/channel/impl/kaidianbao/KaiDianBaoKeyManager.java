@@ -13,7 +13,6 @@ import org.jpos.transaction.Context;
 
 import com.linkpay.bank.bean.BankChannelBean;
 import com.linkpay.bank.bean.BankMerchBean;
-import com.linkpay.bank.service.BankMerchService;
 import com.linkpay.channel.kaidianbao.KaiDianBaoHandler;
 import com.linkpay.context.TxnContext;
 import com.linkpay.framework.crypto.Des;
@@ -51,9 +50,6 @@ public class KaiDianBaoKeyManager implements ChannelKeyManager {
 	/** 字段编解码处理器 */
 	private final KaiDianBaoHandler handler = new KaiDianBaoHandler();
 
-	/** 商户业务层 */
-	private final BankMerchService merchService = new BankMerchService(logger);
-
 	/** 主密钥下载和签到的时间格式 */
 	private final SimpleDateFormat FULL_FORMAT = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
@@ -67,16 +63,6 @@ public class KaiDianBaoKeyManager implements ChannelKeyManager {
 			throw new IllegalArgumentException("connector 不能为空");
 		}
 		this.connector = connector;
-	}
-
-	@Override
-	public boolean chkIfSignIn(KeyState keyState) {
-		return keyState != null && keyState.hasSignedIn();
-	}
-
-	@Override
-	public boolean chkIfDownKey(KeyState keyState) {
-		return keyState != null && keyState.hasDownloaded();
 	}
 
 	@Override
@@ -133,9 +119,8 @@ public class KaiDianBaoKeyManager implements ChannelKeyManager {
 			String merchName = response.getString(43);
 			merchName = new String(ISOUtil.hex2byte(merchName), "GBK");
 			merch.setChannelMerchName(merchName.trim());
-			merchService.updateMerchInfo(merch.getId(), merch.getChannelMerchno(), merch.getChannelTermno(), merch.getChannelMerchName());
 		} else {
-			merchService.updateMerchInfo(merch.getId(), merch.getChannelMerchno(), merch.getChannelTermno(), null);
+			merch.setChannelMerchName(null);
 		}
 		context.put("merch", merch);
 

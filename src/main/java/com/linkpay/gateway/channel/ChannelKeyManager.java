@@ -26,22 +26,6 @@ import com.linkpay.gateway.key.KeyState;
 public interface ChannelKeyManager {
 
 	/**
-	 * 判断工作密钥是否有效（是否已签到）。
-	 *
-	 * @param keyState 密钥态
-	 * @return 有效返回 true
-	 */
-	boolean chkIfSignIn(KeyState keyState);
-
-	/**
-	 * 判断主密钥是否已下载。
-	 *
-	 * @param keyState 密钥态
-	 * @return 已下载返回 true
-	 */
-	boolean chkIfDownKey(KeyState keyState);
-
-	/**
 	 * 下载渠道主密钥。
 	 *
 	 * @param context 交易上下文
