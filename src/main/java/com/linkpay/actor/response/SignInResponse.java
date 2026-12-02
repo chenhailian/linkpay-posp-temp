@@ -23,7 +23,7 @@ import com.linkpay.gateway.key.KeyStateCodec;
 import com.linkpay.system.service.ParamService;
 import com.linkpay.term.bean.TermInfoBean;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * POS签到

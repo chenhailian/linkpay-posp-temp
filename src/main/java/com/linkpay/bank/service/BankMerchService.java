@@ -9,7 +9,7 @@ import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.dao.BankMerchDao;
 import com.linkpay.framework.service.AbstractService;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * @项目: pay_boss

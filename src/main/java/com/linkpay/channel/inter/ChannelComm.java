@@ -5,7 +5,7 @@ import org.jpos.transaction.Context;
 
 import com.linkpay.bank.bean.BankChannelBean;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 渠道通讯的接口

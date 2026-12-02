@@ -15,7 +15,7 @@ import com.linkpay.gateway.key.KeyStateCodec;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.util.MacUtil;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * MAC验证

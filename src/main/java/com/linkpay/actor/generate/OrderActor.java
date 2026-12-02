@@ -17,7 +17,7 @@ import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.type.Type;
 import com.linkpay.util.LBSUtil;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 报文入库<br/>

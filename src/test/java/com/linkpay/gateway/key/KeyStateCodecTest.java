@@ -2,7 +2,7 @@ package com.linkpay.gateway.key;
 
 import org.junit.Test;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

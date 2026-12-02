@@ -26,7 +26,7 @@ import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.type.Type;
 import com.linkpay.util.LBSUtil;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 交易入库<br/>

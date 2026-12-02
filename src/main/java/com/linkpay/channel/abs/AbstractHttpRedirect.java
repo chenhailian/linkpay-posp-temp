@@ -8,7 +8,7 @@ import org.jpos.iso.ISOMsg;
 import org.jpos.iso.ISOUtil;
 import org.jpos.transaction.Context;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.linkpay.bank.bean.BankChannelBean;
 import com.linkpay.bank.bean.BankMerchBean;
 import com.linkpay.bank.bean.BankTransBean;

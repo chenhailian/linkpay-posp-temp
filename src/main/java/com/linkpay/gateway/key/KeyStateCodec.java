@@ -1,6 +1,6 @@
 package com.linkpay.gateway.key;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 密钥态编解码器：{@link KeyState} ↔ remark JSON 字符串 的双向转换。

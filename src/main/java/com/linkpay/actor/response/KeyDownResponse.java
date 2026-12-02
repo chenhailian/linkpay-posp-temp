@@ -18,7 +18,7 @@ import com.linkpay.framework.util.StrUtil;
 import com.linkpay.system.service.ParamService;
 import com.linkpay.term.bean.TermInfoBean;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 主密钥下载

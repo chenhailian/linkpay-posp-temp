@@ -18,7 +18,7 @@ import com.linkpay.gateway.key.KeyState;
 import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 /**
  * 电子签名(与燎原相比，少了51域)
  * @project linkpay-posp

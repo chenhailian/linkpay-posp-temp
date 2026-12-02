@@ -11,7 +11,7 @@ import java.util.Map;
 import com.linkpay.context.AppRuntime;
 import org.apache.commons.logging.Log;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 import com.linkpay.framework.service.AbstractService;
 import com.linkpay.framework.util.StrUtil;

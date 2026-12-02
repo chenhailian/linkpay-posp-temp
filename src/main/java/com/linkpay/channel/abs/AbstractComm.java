@@ -2,7 +2,7 @@ package com.linkpay.channel.abs;
 
 import java.text.SimpleDateFormat;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.linkpay.framework.util.StrUtil;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;

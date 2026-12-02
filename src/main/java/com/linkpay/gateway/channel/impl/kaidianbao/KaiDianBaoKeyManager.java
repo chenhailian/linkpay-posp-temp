@@ -21,7 +21,7 @@ import com.linkpay.gateway.channel.ChannelKeyManager;
 import com.linkpay.gateway.key.KeyState;
 import com.linkpay.gateway.key.KeyStateCodec;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 开店宝渠道的密钥管理器（SPI 实现）。

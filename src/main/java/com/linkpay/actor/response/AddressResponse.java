@@ -24,7 +24,7 @@ import com.linkpay.system.service.ParamService;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.term.service.TermInfoService;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 查询交易地址

@@ -8,7 +8,7 @@ import com.linkpay.bank.bean.BankChannelBean;
 import com.linkpay.channel.abs.AbstractComm;
 import com.linkpay.channel.inter.Handler;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 开店宝的通讯类

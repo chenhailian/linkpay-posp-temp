@@ -30,7 +30,7 @@ import com.linkpay.term.service.TermInfoService;
 import com.linkpay.type.Type;
 import com.linkpay.util.MacUtil;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 最终处理的业务处理器<br/>

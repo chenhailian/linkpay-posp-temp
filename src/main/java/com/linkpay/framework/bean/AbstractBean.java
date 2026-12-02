@@ -5,7 +5,8 @@ import java.lang.reflect.Method;
 
 import com.linkpay.framework.util.Config;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * @项目: framework
@@ -159,7 +160,7 @@ public abstract class AbstractBean {
 	 */
 	@Override
 	public String toString() {
-		return JSONObject.toJSONString(this);
+		return JSON.toJSONString(this);
 	}
 
 }

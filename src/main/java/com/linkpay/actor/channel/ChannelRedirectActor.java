@@ -21,7 +21,7 @@ import com.linkpay.framework.util.I18nUtil;
 import com.linkpay.framework.util.StrUtil;
 import com.linkpay.type.Type;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 渠道交易

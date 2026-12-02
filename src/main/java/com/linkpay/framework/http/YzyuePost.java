@@ -53,7 +53,7 @@ import org.apache.http.util.EntityUtils;
 import com.linkpay.framework.util.Base64;
 import com.linkpay.framework.util.StrUtil;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * @项目: framework

@@ -20,7 +20,7 @@ import com.linkpay.gateway.key.KeyState;
 import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 聚合支付消费

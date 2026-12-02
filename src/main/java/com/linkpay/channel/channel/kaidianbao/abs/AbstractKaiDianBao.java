@@ -20,7 +20,7 @@ import com.linkpay.gateway.message.Message;
 import com.linkpay.term.bean.TermInfoBean;
 import com.linkpay.util.MacUtil;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 
 /**
  * 处理开店宝的渠道转发

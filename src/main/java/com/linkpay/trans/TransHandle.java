@@ -1,6 +1,6 @@
 package com.linkpay.trans;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.linkpay.bank.bean.BankChannelBean;
 import com.linkpay.bank.bean.BankTransBean;
 import com.linkpay.channel.abs.ResponseEntity;

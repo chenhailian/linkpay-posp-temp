@@ -1,6 +1,6 @@
 package com.linkpay.util;
 
-import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson2.JSONObject;
 import com.linkpay.framework.util.Config;
 
 import java.util.Arrays;
